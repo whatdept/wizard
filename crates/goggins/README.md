@@ -1,0 +1,1 @@
+GOG integration groundwork

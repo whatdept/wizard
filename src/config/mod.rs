@@ -1,0 +1,80 @@
+use std::{fs, path::PathBuf};
+
+use bevy::ecs::{resource::Resource, system::Commands};
+use dirs::home_dir;
+use serde::{Deserialize, Serialize};
+
+pub fn config_path() -> PathBuf {
+    home_dir()
+        .expect("Could not determine home directory")
+        .join(".config")
+        .join("wizard")
+        .join("games.ron")
+}
+
+pub fn games_dir() -> PathBuf {
+    home_dir()
+        .expect("Could not determine home directory")
+        .join("Games")
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct GameConfigEntry {
+    pub name: String,
+    pub executable: String, // relative to base_path
+}
+
+#[derive(Debug, Serialize, Deserialize, Resource)]
+pub struct GamesConfig {
+    pub base_path: String,
+    pub games: Vec<GameConfigEntry>,
+}
+
+impl Default for GamesConfig {
+    fn default() -> Self {
+        let mut exe_path = PathBuf::from("Mission Callisto").join("mission_callisto");
+
+        if cfg!(target_os = "windows") {
+            exe_path.set_extension("exe");
+        }
+
+        Self {
+            base_path: games_dir().to_string_lossy().into_owned(),
+            games: vec![GameConfigEntry {
+                name: "Mission Callisto".to_string(),
+                executable: exe_path.to_string_lossy().into_owned(),
+            }],
+        }
+    }
+}
+
+pub fn load_config() -> GamesConfig {
+    let config_path = config_path();
+
+    if config_path.exists() {
+        let contents = fs::read_to_string(&config_path)
+            .expect("Failed to read games.ron");
+
+        ron::de::from_str(&contents)
+            .expect("Failed to parse games.ron")
+    } else {
+        let default = GamesConfig::default();
+        let pretty = ron::ser::PrettyConfig::new()
+            .indentor("    ".to_owned())
+            .separate_tuple_members(true)
+            .enumerate_arrays(true);
+
+        let contents = ron::ser::to_string_pretty(&default, pretty)
+            .expect("Failed to serialize default config");
+
+        if let Some(parent) = config_path.parent() {
+            fs::create_dir_all(parent)
+                .expect("Failed to create config directory");
+        }
+
+        fs::write(&config_path, contents)
+            .expect("Failed to write default games.ron");
+
+        default
+    }
+}
