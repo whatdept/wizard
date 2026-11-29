@@ -1,0 +1,17 @@
+pub mod navigation;
+pub mod pages;
+pub mod shell;
+pub mod status;
+pub mod widgets;
+
+use bevy::prelude::*;
+
+#[derive(States, Default, Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum AppPage {
+    #[default]
+    Home,
+    Library,
+}
+
+#[derive(Component, Clone, Default)]
+pub struct PageContent;

@@ -1,8 +1,9 @@
-use std::{fs, path::PathBuf};
+mod home_dir;
 
-use bevy::ecs::{resource::Resource, system::Commands};
-use dirs::home_dir;
+use self::home_dir::home_dir;
+use bevy::ecs::resource::Resource;
 use serde::{Deserialize, Serialize};
+use std::{fs, path::PathBuf};
 
 pub fn config_path() -> PathBuf {
     home_dir()
@@ -21,7 +22,11 @@ pub fn games_dir() -> PathBuf {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct GameConfigEntry {
     pub name: String,
-    pub executable: String, // relative to base_path
+    pub executable: String,
+    #[serde(default)]
+    pub pinned: bool,
+    #[serde(default)]
+    pub last_played: Option<u64>,
 }
 
 #[derive(Debug, Serialize, Deserialize, Resource)]
@@ -43,6 +48,8 @@ impl Default for GamesConfig {
             games: vec![GameConfigEntry {
                 name: "Mission Callisto".to_string(),
                 executable: exe_path.to_string_lossy().into_owned(),
+                pinned: true,
+                last_played: None,
             }],
         }
     }
@@ -52,29 +59,29 @@ pub fn load_config() -> GamesConfig {
     let config_path = config_path();
 
     if config_path.exists() {
-        let contents = fs::read_to_string(&config_path)
-            .expect("Failed to read games.ron");
-
-        ron::de::from_str(&contents)
-            .expect("Failed to parse games.ron")
+        let contents = fs::read_to_string(&config_path).expect("Failed to read games.ron");
+        ron::de::from_str(&contents).expect("Failed to parse games.ron")
     } else {
         let default = GamesConfig::default();
-        let pretty = ron::ser::PrettyConfig::new()
-            .indentor("    ".to_owned())
-            .separate_tuple_members(true)
-            .enumerate_arrays(true);
-
-        let contents = ron::ser::to_string_pretty(&default, pretty)
-            .expect("Failed to serialize default config");
-
-        if let Some(parent) = config_path.parent() {
-            fs::create_dir_all(parent)
-                .expect("Failed to create config directory");
-        }
-
-        fs::write(&config_path, contents)
-            .expect("Failed to write default games.ron");
-
+        save_config(&default);
         default
     }
+}
+
+pub fn save_config(config: &GamesConfig) {
+    let config_path = config_path();
+
+    if let Some(parent) = config_path.parent() {
+        fs::create_dir_all(parent).expect("Failed to create config directory");
+    }
+
+    let pretty = ron::ser::PrettyConfig::new()
+        .indentor("    ".to_owned())
+        .separate_tuple_members(true)
+        .enumerate_arrays(true);
+
+    let contents =
+        ron::ser::to_string_pretty(config, pretty).expect("Failed to serialize games.ron");
+
+    fs::write(&config_path, contents).expect("Failed to write games.ron");
 }
