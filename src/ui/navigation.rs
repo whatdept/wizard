@@ -2,6 +2,7 @@ use bevy::prelude::*;
 use bevy::ui::Pressed;
 use bevy::ui_widgets::Button;
 
+use crate::ui::theme::{SURFACE_RAISED, TEXT_SECONDARY};
 use crate::ui::AppPage;
 
 #[derive(Component, Clone, Default)]
@@ -18,13 +19,13 @@ pub fn page_button(page: AppPage, label: &str) -> impl Scene {
             align_items: AlignItems::Center,
             justify_content: JustifyContent::Start,
         }
-        BackgroundColor(Color::srgb(0.15, 0.15, 0.18))
+        BackgroundColor(SURFACE_RAISED)
         Children [
             Text({label.to_string()})
             TextFont {
                 font_size: px(16),
             }
-            TextColor(Color::srgb(0.8, 0.8, 0.85))
+            TextColor(TEXT_SECONDARY)
         ]
     }
 }

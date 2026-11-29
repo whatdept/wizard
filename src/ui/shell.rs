@@ -1,6 +1,7 @@
 use bevy::prelude::*;
 
 use crate::ui::navigation::page_button;
+use crate::ui::theme::{BACKGROUND, SURFACE, TEXT_PRIMARY};
 use crate::ui::{AppPage, PageContent};
 
 pub fn spawn_shell(mut commands: Commands) {
@@ -15,7 +16,7 @@ fn ui_shell() -> impl Scene {
             height: percent(100),
             flex_direction: FlexDirection::Column,
         }
-        BackgroundColor(Color::srgb(0.07, 0.07, 0.09))
+        BackgroundColor(BACKGROUND)
         Children [
             Node {
                 width: percent(100),
@@ -23,13 +24,13 @@ fn ui_shell() -> impl Scene {
                 padding: UiRect::horizontal(px(24)),
                 align_items: AlignItems::Center,
             }
-            BackgroundColor(Color::srgb(0.09, 0.09, 0.12))
+            BackgroundColor(SURFACE)
             Children [
                 Text("WIZARD")
                 TextFont {
                     font_size: px(22),
                 }
-                TextColor(Color::WHITE)
+                TextColor(TEXT_PRIMARY)
             ]
             --
             Node {
@@ -45,7 +46,7 @@ fn ui_shell() -> impl Scene {
                     flex_direction: FlexDirection::Column,
                     row_gap: px(8),
                 }
-                BackgroundColor(Color::srgb(0.09, 0.09, 0.12))
+                BackgroundColor(SURFACE)
                 Children [
                     @page_button(AppPage::Home, "Home")
                     --

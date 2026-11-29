@@ -3,6 +3,7 @@ use std::path::Path;
 use bevy::prelude::*;
 
 use crate::config::GamesConfig;
+use crate::ui::theme::{TEXT_FAINT, TEXT_MUTED, TEXT_PRIMARY};
 use crate::ui::widgets::{no_games_configured, play_game_button};
 use crate::ui::{AppPage, PageContent};
 
@@ -27,13 +28,19 @@ pub fn setup_library_page(
             TextFont {
                 font_size: px(28),
             }
-            TextColor(Color::WHITE)
+            TextColor(TEXT_PRIMARY)
             --
             Text("All your games.")
             TextFont {
                 font_size: px(16),
             }
-            TextColor(Color::srgb(0.7, 0.7, 0.75))
+            TextColor(TEXT_MUTED)
+            --
+            Text("Your launch history will appear here.")
+            TextFont {
+                font_size: px(16),
+            }
+            TextColor(TEXT_FAINT)
         ]
     });
 

@@ -2,6 +2,7 @@ pub mod navigation;
 pub mod pages;
 pub mod shell;
 pub mod status;
+pub mod theme;
 pub mod widgets;
 
 use bevy::prelude::*;
