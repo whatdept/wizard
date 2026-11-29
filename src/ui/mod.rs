@@ -1,3 +1,4 @@
+pub mod cards;
 pub mod navigation;
 pub mod pages;
 pub mod shell;

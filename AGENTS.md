@@ -28,6 +28,10 @@ Review and simplify. Always review your implementation and remove complexity bef
 
 The best code is code that needs no explanation.
 
+## Cratyes
+
+crates/goggins - GOG connections stuff
+crates/
 
 ## Bevy Release 0.20.1 Examples
 
@@ -51,3 +55,4 @@ Use this as a primary reference for:
 - **NEVER** touch or modify `.cargo/config.toml` or `rust-toolchain.toml`
 - To check that things are not crashing after start di `cargo run`, check if there are any panics
 - Only run Python scripts using `uv` (e.g., `uv run python scripts/main.py`)
+- **NEVER** Waste time digging in .cargo/registry, if you need to know how to use a specific library, fetch docs.rs or it's github repo for examples

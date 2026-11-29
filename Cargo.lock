@@ -2512,7 +2512,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "epicurious"
+name = "epicurus"
 version = "0.1.0"
 
 [[package]]
@@ -6136,7 +6136,7 @@ name = "wizard"
 version = "0.1.0"
 dependencies = [
  "bevy",
- "epicurious",
+ "epicurus",
  "goggins",
  "ron",
  "serde",

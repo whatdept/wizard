@@ -1,5 +1,6 @@
 use std::path::PathBuf;
 
+use bevy::picking::hover::Hovered;
 use bevy::prelude::*;
 use bevy::ui_widgets::Button;
 
@@ -22,6 +23,7 @@ pub fn channel_tile(name: String, path: PathBuf) -> impl Scene {
             path: {path},
             name: {name.clone()},
         }
+        Hovered(false)
         Node {
             width: percent(100),
             height: px(130),
@@ -71,6 +73,7 @@ pub fn play_game_button(name: String, path: PathBuf) -> impl Scene {
             path: {path},
             name: {name.clone()},
         }
+        Hovered(false)
         Node {
             width: px(360),
             min_height: px(50),

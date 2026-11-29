@@ -1,5 +1,6 @@
 mod config;
 mod runtime;
+mod stores;
 mod ui;
 
 use bevy::prelude::*;
@@ -24,9 +25,11 @@ fn main() {
             Startup,
             (ui::shell::spawn_shell, ui::pages::home::setup_home_page).chain(),
         )
+        .add_systems(Startup, stores::report_connections)
         .add_systems(
             Update,
             (
+                ui::cards::update_card_styles,
                 ui::navigation::navigate_pages,
                 runtime::launch_game,
                 runtime::monitor_game,
