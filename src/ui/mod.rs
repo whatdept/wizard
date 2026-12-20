@@ -13,6 +13,7 @@ pub enum AppPage {
     #[default]
     Home,
     Library,
+    CreativeApps,
 }
 
 #[derive(Component, Clone, Default)]

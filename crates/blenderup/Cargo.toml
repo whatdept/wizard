@@ -1,0 +1,22 @@
+[package]
+name = "blenderup"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+anyhow = "1.0.105"
+directories = "6.0.0"
+futures-util = "0.3.34"
+hex = "0.4.3"
+reqwest = { version = "0.13.5", features = ["json", "stream"] }
+serde = { version = "1.0.229", features = ["derive"] }
+sha2 = "0.11.2"
+tar = "0.4.46"
+tempfile = "3.27.0"
+tokio = { version = "1.54.2", features = ["fs", "rt"] }
+toml = "1.2.3"
+xz2 = "0.1.7"
+zip = "9.9.0"
+
+[dev-dependencies]
+tokio = { version = "1.54.2", features = ["macros", "rt-multi-thread"] }

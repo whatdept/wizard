@@ -51,6 +51,8 @@ fn ui_shell() -> impl Scene {
                     @page_button(AppPage::Home, "Home")
                     --
                     @page_button(AppPage::Library, "Library")
+                    --
+                    @page_button(AppPage::CreativeApps, "Creative Apps")
                 ]
                 --
                 Node {
