@@ -1,18 +1,31 @@
 use std::path::Path;
 
+use bevy::input_focus::AutoFocus;
+use bevy::input_focus::tab_navigation::TabIndex;
 use bevy::prelude::*;
+use bevy::text::EditableText;
+use bevy::ui_widgets::{Button, TextInput};
 
 use crate::config::history::LaunchKind;
 use crate::config::GamesConfig;
+use crate::runtime::local_games::{
+    AddGameButton, AddGameCancel, AddGameConfirm, AddGameForm, BrowseExecutableButton,
+    GameExecutableField, GameNameField, LocalGamesUi, RemoveGameButton,
+};
 use crate::runtime::steam::SteamLibrary;
-use crate::ui::theme::{TEXT_FAINT, TEXT_MUTED, TEXT_PRIMARY, TEXT_SECONDARY};
+use crate::ui::theme::{
+    ACCENT, BORDER, SURFACE, SURFACE_RAISED, TEXT_FAINT, TEXT_MUTED, TEXT_PRIMARY, TEXT_SECONDARY,
+};
 use crate::ui::widgets::{no_games_configured, play_game_button, steam_game_button};
 use crate::ui::{AppPage, PageContent};
 
+#[derive(Component, Clone, Default)]
+pub struct LocalGamesList;
+
 pub fn setup_library_page(
     mut commands: Commands,
-    config: Res<GamesConfig>,
     steam: Res<SteamLibrary>,
+    mut ui: ResMut<LocalGamesUi>,
     content: Query<Entity, With<PageContent>>,
 ) {
     let Ok(parent) = content.single() else {
@@ -51,7 +64,8 @@ pub fn setup_library_page(
         spawn_steam_section(&mut commands, parent, &steam);
     }
 
-    spawn_local_games_section(&mut commands, parent, &config);
+    spawn_local_games_section(&mut commands, parent);
+    ui.list_dirty = true;
 }
 
 fn spawn_steam_section(
@@ -84,48 +98,341 @@ fn spawn_steam_section(
     }
 }
 
-fn spawn_local_games_section(
-    commands: &mut Commands,
-    parent: Entity,
-    config: &GamesConfig,
-) {
-    if config.games.is_empty() {
-        commands.spawn_scene(bsn! {
-            @no_games_configured(AppPage::Library)
-            ChildOf(parent)
-        });
-
-        return;
-    }
-
-    if !config.games.is_empty() {
-        commands.spawn_scene(bsn! {
+fn spawn_local_games_section(commands: &mut Commands, parent: Entity) {
+    commands.spawn_scene(bsn! {
+        Node {
+            flex_direction: FlexDirection::Column,
+            row_gap: px(8),
+        }
+        DespawnOnExit<AppPage>(AppPage::Library)
+        ChildOf(parent)
+        Children [
             Node {
-                flex_direction: FlexDirection::Column,
-                row_gap: px(8),
+                width: percent(100),
+                align_items: AlignItems::Center,
+                justify_content: JustifyContent::SpaceBetween,
             }
-            DespawnOnExit<AppPage>(AppPage::Library)
-            ChildOf(parent)
             Children [
                 Text("Local")
                 TextFont {
                     font_size: px(20),
                 }
                 TextColor(TEXT_SECONDARY)
+                --
+                @add_game_button()
             ]
+            --
+            LocalGamesList
+            Node {
+                width: percent(100),
+                flex_direction: FlexDirection::Column,
+                row_gap: px(6),
+            }
+        ]
+    });
+}
+
+fn add_game_button() -> impl Scene {
+    bsn! {
+        Button
+        AddGameButton
+        Node {
+            min_height: px(28),
+            padding: UiRect::horizontal(px(10)),
+            align_items: AlignItems::Center,
+            justify_content: JustifyContent::Center,
+            border_radius: BorderRadius::all(px(6)),
+        }
+        BackgroundColor(ACCENT)
+        Children [
+            Text("Add game")
+            TextFont {
+                font_size: px(13),
+            }
+            TextColor(TEXT_PRIMARY)
+        ]
+    }
+}
+
+pub fn add_game_form() -> impl Scene {
+    bsn! {
+        Node {
+            width: px(360),
+            flex_direction: FlexDirection::Column,
+            row_gap: px(8),
+            padding: UiRect::all(px(14)),
+            border: px(1),
+            border_radius: BorderRadius::all(px(10)),
+        }
+        BackgroundColor(SURFACE)
+        BorderColor::from(BORDER)
+        AddGameForm
+        Children [
+            Text("Add a local game")
+            TextFont {
+                font_size: px(18),
+            }
+            TextColor(TEXT_PRIMARY)
+            --
+            @form_field_label("Name")
+            --
+            @game_name_input()
+            --
+            @form_field_label("Executable path")
+            --
+            Node {
+                width: percent(100),
+                align_items: AlignItems::Center,
+                column_gap: px(6),
+            }
+            Children [
+                @game_executable_input()
+                --
+                @browse_executable_button()
+            ]
+            --
+            Node {
+                align_items: AlignItems::Center,
+                justify_content: JustifyContent::FlexEnd,
+                column_gap: px(8),
+            }
+            Children [
+                @form_cancel_button()
+                --
+                @form_confirm_button()
+            ]
+        ]
+    }
+}
+
+fn form_field_label(label: &str) -> impl Scene {
+    let label = label.to_string();
+
+    bsn! {
+        Text({label})
+        TextFont {
+            font_size: px(13),
+        }
+        TextColor(TEXT_MUTED)
+    }
+}
+
+fn game_name_input() -> impl Scene {
+    bsn! {
+        Node {
+            width: percent(100),
+            min_height: px(36),
+            padding: UiRect::horizontal(px(10)),
+            align_items: AlignItems::Center,
+            border: px(1),
+            border_radius: BorderRadius::all(px(6)),
+        }
+        BackgroundColor(SURFACE_RAISED)
+        BorderColor::from(BORDER)
+        TextInput
+        EditableText::default()
+        GameNameField
+        AutoFocus
+        TabIndex(0)
+        TextFont {
+            font_size: px(16),
+        }
+        TextColor(TEXT_PRIMARY)
+    }
+}
+
+fn game_executable_input() -> impl Scene {
+    bsn! {
+        Node {
+            flex_grow: 1.0,
+            min_height: px(36),
+            padding: UiRect::horizontal(px(10)),
+            align_items: AlignItems::Center,
+            border: px(1),
+            border_radius: BorderRadius::all(px(6)),
+        }
+        BackgroundColor(SURFACE_RAISED)
+        BorderColor::from(BORDER)
+        TextInput
+        EditableText::default()
+        GameExecutableField
+        TabIndex(1)
+        TextFont {
+            font_size: px(16),
+        }
+        TextColor(TEXT_PRIMARY)
+    }
+}
+
+fn browse_executable_button() -> impl Scene {
+    bsn! {
+        Button
+        BrowseExecutableButton
+        Node {
+            min_height: px(36),
+            padding: UiRect::horizontal(px(10)),
+            align_items: AlignItems::Center,
+            justify_content: JustifyContent::Center,
+            border_radius: BorderRadius::all(px(6)),
+        }
+        BackgroundColor(SURFACE_RAISED)
+        Children [
+            Text("Browse")
+            TextFont {
+                font_size: px(13),
+            }
+            TextColor(TEXT_PRIMARY)
+        ]
+    }
+}
+
+fn form_cancel_button() -> impl Scene {
+    bsn! {
+        Button
+        AddGameCancel
+        Node {
+            min_height: px(28),
+            padding: UiRect::horizontal(px(10)),
+            align_items: AlignItems::Center,
+            justify_content: JustifyContent::Center,
+            border_radius: BorderRadius::all(px(6)),
+        }
+        BackgroundColor(SURFACE_RAISED)
+        Children [
+            Text("Cancel")
+            TextFont {
+                font_size: px(13),
+            }
+            TextColor(TEXT_PRIMARY)
+        ]
+    }
+}
+
+fn form_confirm_button() -> impl Scene {
+    bsn! {
+        Button
+        AddGameConfirm
+        Node {
+            min_height: px(28),
+            padding: UiRect::horizontal(px(10)),
+            align_items: AlignItems::Center,
+            justify_content: JustifyContent::Center,
+            border_radius: BorderRadius::all(px(6)),
+        }
+        BackgroundColor(ACCENT)
+        Children [
+            Text("Add")
+            TextFont {
+                font_size: px(13),
+            }
+            TextColor(TEXT_PRIMARY)
+        ]
+    }
+}
+
+pub fn sync_add_game_form(
+    mut commands: Commands,
+    ui: Res<LocalGamesUi>,
+    content: Query<Entity, With<PageContent>>,
+    forms: Query<Entity, (With<AddGameForm>, Without<PageContent>)>,
+) {
+    let Ok(parent) = content.single() else {
+        return;
+    };
+
+    let form_open = ui.form_open;
+    let existing = forms.single().ok();
+
+    if form_open && existing.is_none() {
+        commands.spawn_scene(bsn! {
+            @add_game_form()
+            DespawnOnExit<AppPage>(AppPage::Library)
+            ChildOf(parent)
         });
+    }
+
+    if !form_open {
+        if let Some(entity) = existing {
+            commands.entity(entity).despawn();
+        }
+    }
+}
+
+pub fn sync_local_games_list(
+    mut commands: Commands,
+    mut ui: ResMut<LocalGamesUi>,
+    config: Res<GamesConfig>,
+    lists: Query<Entity, (With<LocalGamesList>, Without<PageContent>)>,
+) {
+    if !ui.list_dirty {
+        return;
+    }
+
+    ui.list_dirty = false;
+
+    let Ok(container) = lists.single() else {
+        return;
+    };
+    commands.entity(container).despawn_children();
+
+    if config.games.is_empty() {
+        commands.spawn_scene(bsn! {
+            @no_games_configured(AppPage::Library)
+            ChildOf(container)
+        });
+
+        return;
     }
 
     let base = Path::new(&config.base_path);
 
     for game in &config.games {
         commands.spawn_scene(bsn! {
-            @play_game_button(
+            @local_game_row(
                 game.name.clone(),
                 LaunchKind::Local(base.join(&game.executable)),
             )
             DespawnOnExit<AppPage>(AppPage::Library)
-            ChildOf(parent)
+            ChildOf(container)
         });
+    }
+}
+
+fn local_game_row(name: String, kind: LaunchKind) -> impl Scene {
+    bsn! {
+        Node {
+            width: percent(100),
+            align_items: AlignItems::Center,
+            column_gap: px(8),
+        }
+        Children [
+            @play_game_button(name.clone(), kind)
+            --
+            @remove_game_button(name)
+        ]
+    }
+}
+
+fn remove_game_button(name: String) -> impl Scene {
+    bsn! {
+        Button
+        RemoveGameButton {
+            name: {name},
+        }
+        Node {
+            width: px(32),
+            height: px(32),
+            align_items: AlignItems::Center,
+            justify_content: JustifyContent::Center,
+            border_radius: BorderRadius::all(px(6)),
+        }
+        BackgroundColor(SURFACE)
+        Children [
+            Text("×")
+            TextFont {
+                font_size: px(18),
+            }
+            TextColor(TEXT_FAINT)
+        ]
     }
 }

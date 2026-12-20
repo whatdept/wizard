@@ -1,5 +1,6 @@
 pub mod association;
 pub mod blender;
+pub mod local_games;
 pub mod steam;
 
 use std::path::PathBuf;

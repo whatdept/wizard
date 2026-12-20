@@ -30,6 +30,23 @@ pub struct GameConfigEntry {
     pub last_played: Option<u64>,
 }
 
+impl GamesConfig {
+    pub fn add_game(&mut self, name: String, executable: String) {
+        self.games.push(GameConfigEntry {
+            name,
+            executable,
+            pinned: false,
+            last_played: None,
+        });
+        save_config(self);
+    }
+
+    pub fn remove_game(&mut self, name: &str) {
+        self.games.retain(|game| game.name != name);
+        save_config(self);
+    }
+}
+
 #[derive(Debug, Serialize, Deserialize, Resource)]
 pub struct GamesConfig {
     pub base_path: String,

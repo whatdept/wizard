@@ -9,6 +9,7 @@ use bevy::window::WindowResolution;
 use config::load_config;
 use config::history::load_history;
 use runtime::blender::{BlenderAutoUpdateState, BlendFileArgument, BlenderState};
+use runtime::local_games::LocalGamesUi;
 use runtime::steam::SteamLibrary;
 use ui::AppPage;
 
@@ -33,6 +34,7 @@ fn main() {
     app.init_resource::<BlenderState>();
     app.init_resource::<BlenderAutoUpdateState>();
     app.init_resource::<SteamLibrary>();
+    app.init_resource::<LocalGamesUi>();
     app.add_systems(
         Startup,
         (ui::shell::spawn_shell, ui::pages::home::setup_home_page).chain(),
@@ -52,6 +54,12 @@ fn main() {
             ui::navigation::navigate_pages,
             runtime::launch_game,
             runtime::monitor_game,
+            runtime::local_games::toggle_add_game_form,
+            runtime::local_games::submit_add_game,
+            runtime::local_games::browse_executable,
+            runtime::local_games::remove_local_game,
+            ui::pages::library::sync_add_game_form,
+            ui::pages::library::sync_local_games_list,
             ui::status::update_game_status,
             runtime::blender::poll_blender_jobs,
             runtime::blender::handle_blender_actions,
