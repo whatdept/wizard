@@ -41,6 +41,7 @@ fn main() {
                 runtime::blender::handle_blender_actions,
                 runtime::blender::tick_auto_update,
                 runtime::blender::poll_auto_update,
+                runtime::blender::poll_cleanup,
                 ui::pages::creative_apps::sync_blender_lists,
                 ui::pages::creative_apps::update_blender_panel,
             ),

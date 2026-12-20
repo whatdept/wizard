@@ -1,4 +1,6 @@
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
+use std::fs;
+use std::path::Path;
 use std::sync::mpsc::{Receiver, Sender, channel};
 use std::sync::{Mutex, MutexGuard, PoisonError};
 use std::thread;
@@ -30,6 +32,9 @@ pub struct BlenderActionButton {
 
 #[derive(Component, Clone, Default)]
 pub struct BlenderRefreshButton;
+
+#[derive(Component, Clone, Default)]
+pub struct BlenderCleanupButton;
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct InstalledBlender {
@@ -63,6 +68,7 @@ pub struct BlenderState {
     remote_rx: Mutex<Option<Receiver<Result<Vec<AvailableBlender>, String>>>>,
     install_rx: Mutex<Option<Receiver<BlenderJobUpdate>>>,
     autoupdate_rx: Mutex<Option<Receiver<BlenderAutoUpdateMessage>>>,
+    cleanup_rx: Mutex<Option<Receiver<Result<CleanupReport, String>>>>,
 }
 
 #[derive(Resource, Default)]
@@ -248,10 +254,15 @@ pub fn request_install(state: &mut BlenderState, version: String, daily: bool) {
 pub fn handle_blender_actions(
     buttons: Query<&BlenderActionButton, (With<Button>, Added<Pressed>)>,
     refresh_buttons: Query<(), (With<BlenderRefreshButton>, Added<Pressed>)>,
+    cleanup_buttons: Query<(), (With<BlenderCleanupButton>, Added<Pressed>)>,
     mut state: ResMut<BlenderState>,
 ) {
     for _ in &refresh_buttons {
         request_remote_versions(&mut state);
+    }
+
+    for _ in &cleanup_buttons {
+        request_cleanup(&mut state);
     }
 
     for button in &buttons {
@@ -734,6 +745,200 @@ fn parse_daily_name(name: &str) -> Option<(String, String, String)> {
     Some((version.to_string(), risk.to_string(), hash.to_string()))
 }
 
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct CleanupReport {
+    pub removed_versions: Vec<String>,
+    pub failed_removals: Vec<String>,
+    pub removed_links: Vec<String>,
+    pub cleared_default: bool,
+}
+
+pub fn request_cleanup(state: &mut BlenderState) {
+    if cleanup_rx_lock(state).is_some() {
+        set_status(state, "A cleanup is already running.".to_string());
+        return;
+    }
+
+    let (sender, receiver) = channel();
+    *cleanup_rx_lock(state) = Some(receiver);
+    set_status(state, "Cleaning up...".to_string());
+
+    thread::spawn(move || {
+        let _ = sender.send(cleanup().map_err(|error| format!("{error:#}")));
+    });
+}
+
+pub fn poll_cleanup(mut state: ResMut<BlenderState>) {
+    let Some(receiver) = cleanup_rx_lock(&mut state).take() else {
+        return;
+    };
+
+    let Ok(result) = receiver.try_recv() else {
+        *cleanup_rx_lock(&mut state) = Some(receiver);
+        return;
+    };
+
+    match result {
+        Ok(report) => {
+            refresh_installed(&mut state);
+            let summary = cleanup_summary(&report);
+            set_status(&mut state, summary.clone());
+            info!("{}", summary);
+        }
+        Err(error) => {
+            set_status(&mut state, format!("Cleanup failed: {error}"));
+            error!("Blender cleanup failed: {error}");
+        }
+    }
+}
+
+fn cleanup_summary(report: &CleanupReport) -> String {
+    if report.removed_versions.is_empty()
+        && report.removed_links.is_empty()
+        && !report.cleared_default
+        && report.failed_removals.is_empty()
+    {
+        return "Nothing to clean up.".to_string();
+    }
+
+    let mut parts = Vec::new();
+
+    if !report.removed_versions.is_empty() {
+        parts.push(format!(
+            "removed {} old or broken version(s)",
+            report.removed_versions.len()
+        ));
+    }
+    if !report.removed_links.is_empty() {
+        parts.push(format!(
+            "removed {} broken link(s)",
+            report.removed_links.len()
+        ));
+    }
+    if report.cleared_default {
+        parts.push("cleared the stale default version".to_string());
+    }
+    if !report.failed_removals.is_empty() {
+        parts.push(format!(
+            "{} could not be removed (is Blender running?)",
+            report.failed_removals.len()
+        ));
+    }
+
+    format!("Cleaned up: {}.", parts.join(", "))
+}
+
+fn cleanup_rx_lock(
+    state: &mut BlenderState,
+) -> MutexGuard<'_, Option<Receiver<Result<CleanupReport, String>>>> {
+    state
+        .cleanup_rx
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner)
+}
+
+pub fn cleanup() -> anyhow::Result<CleanupReport> {
+    let mut report = CleanupReport::default();
+
+    let installed = blenderup::config::installed_versions().unwrap_or_default();
+    let app_root = blenderup::config::get_app_root()?;
+
+    for name in broken_version_names(&installed, &app_root) {
+        match blenderup::config::remove(&name) {
+            Ok(()) => report.removed_versions.push(name),
+            Err(error) => {
+                warn!("Cleanup could not remove broken version {name}: {error:#}");
+                report.failed_removals.push(name);
+            }
+        }
+    }
+
+    for name in superseded_daily_names(&installed, &app_root) {
+        match blenderup::config::remove(&name) {
+            Ok(()) => report.removed_versions.push(name),
+            Err(error) => {
+                warn!("Cleanup could not remove old daily {name}: {error:#}");
+                report.failed_removals.push(name);
+            }
+        }
+    }
+
+    drop_stale_settings(&mut report)?;
+
+    Ok(report)
+}
+
+fn broken_version_names(installed: &[String], app_root: &Path) -> Vec<String> {
+    installed
+        .iter()
+        .filter(|name| {
+            blenderup::os::get_bin_path(&app_root.join("versions").join(name)).is_err()
+        })
+        .cloned()
+        .collect()
+}
+
+fn superseded_daily_names(installed: &[String], app_root: &Path) -> Vec<String> {
+    let mut daily_groups: HashMap<(String, String), Vec<(String, SystemTime)>> = HashMap::new();
+
+    for name in installed {
+        let Some((version, risk, _hash)) = parse_daily_name(name) else {
+            continue;
+        };
+
+        let modified = fs::metadata(app_root.join("versions").join(name))
+            .and_then(|metadata| metadata.modified())
+            .unwrap_or(UNIX_EPOCH);
+
+        daily_groups
+            .entry((version, risk))
+            .or_default()
+            .push((name.clone(), modified));
+    }
+
+    let mut superseded = Vec::new();
+
+    for (_, mut group) in daily_groups {
+        group.sort_by(|left, right| right.1.cmp(&left.1));
+        superseded.extend(group.into_iter().skip(1).map(|(name, _)| name));
+    }
+
+    superseded
+}
+
+fn drop_stale_settings(report: &mut CleanupReport) -> anyhow::Result<()> {
+    let mut settings = blenderup::config::load().unwrap_or_default();
+
+    let broken_links: Vec<String> = settings
+        .links
+        .iter()
+        .filter(|(_, entry)| !entry.path.exists())
+        .map(|(name, _)| name.clone())
+        .collect();
+
+    for name in &broken_links {
+        settings.links.remove(name);
+        report.removed_links.push(name.clone());
+    }
+
+    if let Some(default) = settings.default_version.clone() {
+        let app_root = blenderup::config::get_app_root()?;
+        let folder_exists = app_root.join("versions").join(&default).is_dir();
+        let link_exists = settings.links.contains_key(&default);
+
+        if !folder_exists && !link_exists {
+            settings.default_version = None;
+            report.cleared_default = true;
+        }
+    }
+
+    if !broken_links.is_empty() || report.cleared_default {
+        blenderup::config::save(&settings)?;
+    }
+
+    Ok(())
+}
+
 fn version_series(version: &str) -> Option<String> {
     let mut parts = version.split('.');
     let major = parts.next()?;
@@ -849,6 +1054,82 @@ mod tests {
         assert_eq!(version_series("5"), None);
         assert_eq!(version_series("custom-build-v1"), None);
         assert_eq!(version_series(""), None);
+    }
+
+    #[test]
+    fn test_cleanup_removes_broken_versions_and_stale_settings() -> Result<(), Box<dyn std::error::Error>> {
+        static ENV_LOCK: Mutex<()> = Mutex::new(());
+        let _lock = ENV_LOCK.lock().unwrap();
+
+        struct ResetEnv;
+        impl Drop for ResetEnv {
+            fn drop(&mut self) {
+                unsafe { std::env::remove_var("BLENDERUP_ROOT") };
+            }
+        }
+
+        let temp = tempfile::tempdir()?;
+        unsafe { std::env::set_var("BLENDERUP_ROOT", temp.path()) };
+        let _reset = ResetEnv;
+
+        let versions = temp.path().join("versions");
+
+        let healthy = versions.join("5.0.0");
+        fs::create_dir_all(&healthy)?;
+        if cfg!(target_os = "macos") {
+            let executable = healthy.join("Blender.app/Contents/MacOS/Blender");
+            fs::create_dir_all(executable.parent().unwrap())?;
+            fs::File::create(executable)?;
+        } else if cfg!(windows) {
+            fs::File::create(healthy.join("blender.exe"))?;
+        } else {
+            fs::File::create(healthy.join("blender"))?;
+        }
+
+        let broken = versions.join("6.0.0-broken");
+        fs::create_dir_all(&broken)?;
+
+        blenderup::config::save(&blenderup::config::Settings {
+            default_version: Some("9.9.9-phantom".to_string()),
+            links: HashMap::from([(
+                "old-link".to_string(),
+                blenderup::config::LinkedEntry {
+                    path: temp.path().join("nowhere").join("blender.exe"),
+                    detected_version: None,
+                },
+            )]),
+        })?;
+
+        let report = cleanup()?;
+
+        assert_eq!(report.removed_versions, vec!["6.0.0-broken".to_string()]);
+        assert_eq!(report.removed_links, vec!["old-link".to_string()]);
+        assert!(report.cleared_default);
+        assert!(report.failed_removals.is_empty());
+
+        assert!(healthy.is_dir());
+        assert!(!broken.is_dir());
+
+        let settings = blenderup::config::load()?;
+        assert_eq!(settings.default_version, None);
+        assert!(settings.links.is_empty());
+
+        Ok(())
+    }
+
+    #[test]
+    fn test_cleanup_summary() {
+        let mut report = CleanupReport::default();
+        assert_eq!(cleanup_summary(&report), "Nothing to clean up.");
+
+        report.removed_versions = vec!["5.2.0-alpha-aaa".to_string(), "6.0.0-broken".to_string()];
+        report.removed_links = vec!["old-link".to_string()];
+        report.cleared_default = true;
+
+        assert_eq!(
+            cleanup_summary(&report),
+            "Cleaned up: removed 2 old or broken version(s), removed 1 broken link(s), cleared the stale default version."
+        );
     }
 
     #[test]

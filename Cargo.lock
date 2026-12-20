@@ -7248,12 +7248,14 @@ dependencies = [
 name = "wizard"
 version = "0.1.0"
 dependencies = [
+ "anyhow",
  "bevy",
  "blenderup",
  "epicurus",
  "goggins",
  "ron",
  "serde",
+ "tempfile",
  "toml",
 ]
 

@@ -4,9 +4,9 @@ use bevy::ui_widgets::Button;
 use blenderup::install::InstallPhase;
 
 use crate::runtime::blender::{
-    AvailableBlender, BlenderAction, BlenderActionButton, BlenderRefreshButton, BlenderState,
-    InstalledBlender, checked_label, refresh_installed, request_remote_versions,
-    take_available_dirty, take_installed_dirty,
+    AvailableBlender, BlenderAction, BlenderActionButton, BlenderCleanupButton,
+    BlenderRefreshButton, BlenderState, InstalledBlender, checked_label, refresh_installed,
+    request_remote_versions, take_available_dirty, take_installed_dirty,
 };
 use crate::ui::theme::{ACCENT, SURFACE, SURFACE_RAISED, TEXT_FAINT, TEXT_MUTED, TEXT_PRIMARY};
 use crate::ui::{AppPage, PageContent};
@@ -80,11 +80,20 @@ fn blender_section() -> impl Scene {
         }
         BackgroundColor(SURFACE_RAISED)
         Children [
-            Text("Blender")
-            TextFont {
-                font_size: px(20),
+            Node {
+                width: percent(100),
+                align_items: AlignItems::Center,
+                justify_content: JustifyContent::SpaceBetween,
             }
-            TextColor(TEXT_PRIMARY)
+            Children [
+                Text("Blender")
+                TextFont {
+                    font_size: px(20),
+                }
+                TextColor(TEXT_PRIMARY)
+                --
+                @blender_cleanup_button()
+            ]
             --
             BlenderInstalledList
             Node {
@@ -94,6 +103,28 @@ fn blender_section() -> impl Scene {
             }
             --
             @blender_activity_bar()
+        ]
+    }
+}
+
+fn blender_cleanup_button() -> impl Scene {
+    bsn! {
+        Button
+        BlenderCleanupButton
+        Node {
+            min_height: px(28),
+            padding: UiRect::horizontal(px(10)),
+            align_items: AlignItems::Center,
+            justify_content: JustifyContent::Center,
+            border_radius: BorderRadius::all(px(6)),
+        }
+        BackgroundColor(SURFACE)
+        Children [
+            Text("Clean up")
+            TextFont {
+                font_size: px(13),
+            }
+            TextColor(TEXT_PRIMARY)
         ]
     }
 }
