@@ -19,7 +19,7 @@ lto = "thin"
 
 [dependencies]
 anyhow = "1.0.105"
-bevy = { version = "0.20.1", default-features = false, features = ["ui", "debug"] }
+bevy = { version = "0.20.1", default-features = false, features = ["ui", "debug", "ico"] }
 ron = "0.12.1"
 serde = { version = "1.0.228", features = ["derive"] }
 toml = "1.1.2"
@@ -29,3 +29,9 @@ epicurus = { path = "crates/epicurus" }
 
 [dev-dependencies]
 tempfile = "3.27.0"
+
+[target.'cfg(windows)'.dependencies]
+winreg = "0.55"
+
+[build-dependencies]
+winresource = "0.1"

@@ -1,5 +1,5 @@
 use crate::{config, daily, downloader, extractor, os, version};
-use anyhow::{Context, Result, bail};
+use anyhow::{Result, bail};
 use reqwest::Client;
 use std::fs;
 use std::path::Path;

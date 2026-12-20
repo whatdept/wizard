@@ -1,6 +1,6 @@
 use std::collections::{HashMap, HashSet};
 use std::fs;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::mpsc::{Receiver, Sender, channel};
 use std::sync::{Mutex, MutexGuard, PoisonError};
 use std::thread;
@@ -109,6 +109,77 @@ pub fn refresh_installed(state: &mut BlenderState) {
 
     state.installed = versions;
     state.installed_dirty = true;
+}
+
+#[derive(Resource)]
+pub struct BlendFileArgument(pub PathBuf);
+
+pub fn blend_file_argument(args: impl Iterator<Item = String>) -> Option<PathBuf> {
+    args.skip(1)
+        .map(PathBuf::from)
+        .find(|path| {
+            path.is_file()
+                && path
+                    .extension()
+                    .is_some_and(|ext| ext.eq_ignore_ascii_case("blend"))
+        })
+}
+
+pub fn open_startup_blend_file(
+    argument: Option<Res<BlendFileArgument>>,
+    mut state: ResMut<BlenderState>,
+) {
+    let Some(argument) = argument else {
+        return;
+    };
+
+    open_blend_file_with_default(&argument.0, &mut state);
+}
+
+pub fn open_blend_file_with_default(path: &Path, state: &mut BlenderState) {
+    match blenderup::config::resolve_executable(None) {
+        Ok((executable, is_link)) => {
+            let file = path.to_string_lossy().to_string();
+            let version = blenderup::config::default_version()
+                .ok()
+                .flatten()
+                .unwrap_or_else(|| "default".to_string());
+
+            match blenderup::os::launch(&executable, &[file], None) {
+                Ok(_) => {
+                    let suffix = if is_link { " (linked)" } else { "" };
+                    set_status(
+                        state,
+                        format!(
+                            "Opening {} with Blender {version}{suffix}...",
+                            display_name(path)
+                        ),
+                    );
+                    info!(
+                        "Opened {} with Blender {version}",
+                        path.display()
+                    );
+                }
+                Err(error) => {
+                    set_status(
+                        state,
+                        format!("Failed to open {}: {error:#}", display_name(path)),
+                    );
+                    error!("Failed to open {}: {error:#}", path.display());
+                }
+            }
+        }
+        Err(error) => {
+            set_status(state, format!("{error:#}"));
+            warn!("Could not resolve default Blender: {error:#}");
+        }
+    }
+}
+
+fn display_name(path: &Path) -> String {
+    path.file_name()
+        .map(|name| name.to_string_lossy().to_string())
+        .unwrap_or_else(|| path.display().to_string())
 }
 
 pub fn request_remote_versions(state: &mut BlenderState) {
@@ -445,7 +516,7 @@ fn describe_progress(phase: &InstallPhase) -> String {
     }
 }
 
-fn set_status(state: &mut BlenderState, message: String) {
+pub fn set_status(state: &mut BlenderState, message: String) {
     if state.status != message {
         state.status = message;
     }
@@ -1019,6 +1090,33 @@ mod tests {
             Some("5.2.0-alpha"),
             "newest build comes first"
         );
+    }
+
+    #[test]
+    fn test_blend_file_argument() {
+        let temp = tempfile::tempdir().unwrap();
+        let blend_file = temp.path().join("scene.blend");
+        fs::File::create(&blend_file).unwrap();
+        let text_file = temp.path().join("notes.txt");
+        fs::File::create(&text_file).unwrap();
+
+        let args = vec![
+            "wizard.exe".to_string(),
+            blend_file.to_string_lossy().to_string(),
+            text_file.to_string_lossy().to_string(),
+        ];
+        assert_eq!(
+            blend_file_argument(args.into_iter()),
+            Some(blend_file.clone())
+        );
+
+        let args = vec![
+            "wizard.exe".to_string(),
+            text_file.to_string_lossy().to_string(),
+        ];
+        assert_eq!(blend_file_argument(args.into_iter()), None);
+
+        assert_eq!(blend_file_argument(std::iter::empty()), None);
     }
 
     #[test]

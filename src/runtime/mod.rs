@@ -1,3 +1,4 @@
+pub mod association;
 pub mod blender;
 
 use std::path::PathBuf;
