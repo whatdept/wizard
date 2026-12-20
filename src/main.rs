@@ -7,7 +7,9 @@ use bevy::prelude::*;
 use bevy::window::WindowResolution;
 
 use config::load_config;
+use config::history::load_history;
 use runtime::blender::{BlenderAutoUpdateState, BlendFileArgument, BlenderState};
+use runtime::steam::SteamLibrary;
 use ui::AppPage;
 
 fn main() {
@@ -18,6 +20,7 @@ fn main() {
     let mut app = App::new();
 
     app.insert_resource(load_config());
+    app.insert_resource(load_history());
     app.add_plugins(DefaultPlugins.set(WindowPlugin {
         primary_window: Some(Window {
             title: "Wizard".into(),
@@ -29,10 +32,12 @@ fn main() {
     app.init_state::<AppPage>();
     app.init_resource::<BlenderState>();
     app.init_resource::<BlenderAutoUpdateState>();
+    app.init_resource::<SteamLibrary>();
     app.add_systems(
         Startup,
         (ui::shell::spawn_shell, ui::pages::home::setup_home_page).chain(),
     );
+    app.add_systems(Startup, runtime::steam::scan_steam_library);
     app.add_systems(Startup, stores::report_connections);
     app.add_systems(Startup, runtime::blender::open_startup_blend_file);
 

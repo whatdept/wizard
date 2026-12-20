@@ -1,16 +1,15 @@
-use std::path::PathBuf;
-
 use bevy::picking::hover::Hovered;
 use bevy::prelude::*;
 use bevy::ui_widgets::Button;
 
+use crate::config::history::LaunchKind;
 use crate::runtime::GameEntry;
 use crate::ui::theme::{
     ACCENT, BORDER, ERROR, SURFACE_RAISED, TEXT_PRIMARY,
 };
 use crate::ui::AppPage;
 
-pub fn channel_tile(name: String, path: PathBuf) -> impl Scene {
+pub fn channel_tile(name: String, kind: LaunchKind) -> impl Scene {
     let monogram = name
         .chars()
         .next()
@@ -20,8 +19,8 @@ pub fn channel_tile(name: String, path: PathBuf) -> impl Scene {
     bsn! {
         Button
         GameEntry {
-            path: {path},
             name: {name.clone()},
+            kind: {kind},
         }
         Hovered(false)
         Node {
@@ -66,12 +65,12 @@ pub fn channel_tile(name: String, path: PathBuf) -> impl Scene {
     }
 }
 
-pub fn play_game_button(name: String, path: PathBuf) -> impl Scene {
+pub fn play_game_button(name: String, kind: LaunchKind) -> impl Scene {
     bsn! {
         Button
         GameEntry {
-            path: {path},
             name: {name.clone()},
+            kind: {kind},
         }
         Hovered(false)
         Node {
@@ -83,6 +82,51 @@ pub fn play_game_button(name: String, path: PathBuf) -> impl Scene {
         }
         BackgroundColor(SURFACE_RAISED)
         Children [
+            Text({name})
+            TextFont {
+                font_size: px(18),
+            }
+            TextColor(TEXT_PRIMARY)
+        ]
+    }
+}
+
+pub fn steam_game_button(game: steampunk::InstalledGame) -> impl Scene {
+    let name = game.name.clone();
+
+    bsn! {
+        Button
+        GameEntry {
+            name: {name.clone()},
+            kind: {LaunchKind::Steam(game.app_id)},
+        }
+        Hovered(false)
+        Node {
+            width: px(360),
+            min_height: px(50),
+            padding: UiRect::horizontal(px(16)),
+            align_items: AlignItems::Center,
+            justify_content: JustifyContent::Start,
+            column_gap: px(12),
+        }
+        BackgroundColor(SURFACE_RAISED)
+        Children [
+            Node {
+                width: px(28),
+                height: px(28),
+                align_items: AlignItems::Center,
+                justify_content: JustifyContent::Center,
+                border_radius: BorderRadius::all(px(6)),
+            }
+            BackgroundColor(ACCENT)
+            Children [
+                Text("S")
+                TextFont {
+                    font_size: px(16),
+                }
+                TextColor(TEXT_PRIMARY)
+            ]
+            --
             Text({name})
             TextFont {
                 font_size: px(18),

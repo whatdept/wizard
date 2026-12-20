@@ -12,4 +12,9 @@ pub fn report_connections() {
         Some(database) => info!("GOG Galaxy: library database at {}", database.display()),
         None => info!("GOG Galaxy: not detected"),
     }
+
+    match steampunk::installation_dir() {
+        Some(dir) => info!("Steam: installed at {}", dir.display()),
+        None => info!("Steam: not detected"),
+    }
 }

@@ -26,6 +26,7 @@ toml = "1.1.2"
 blenderup = { path = "crates/blenderup" }
 goggins = { path = "crates/goggins" }
 epicurus = { path = "crates/epicurus" }
+steampunk = { path = "crates/steampunk" }
 
 [dev-dependencies]
 tempfile = "3.27.0"

@@ -1,1 +1,3 @@
-GOG integration groundwork
+GOG integration groundwork, for the future
+
+Stay hard

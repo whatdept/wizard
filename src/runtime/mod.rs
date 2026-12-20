@@ -1,5 +1,6 @@
 pub mod association;
 pub mod blender;
+pub mod steam;
 
 use std::path::PathBuf;
 use std::process::{Child, Command};
@@ -9,6 +10,7 @@ use bevy::prelude::*;
 use bevy::ui::Pressed;
 use bevy::ui_widgets::Button;
 
+use crate::config::history::{LaunchKind, LaunchHistory, record_launch, save_history};
 use crate::config::{GamesConfig, save_config};
 use crate::ui::status::StatusText;
 
@@ -22,14 +24,15 @@ pub struct GameProcess {
 
 #[derive(Component, Default, Clone)]
 pub struct GameEntry {
-    pub path: PathBuf,
     pub name: String,
+    pub kind: LaunchKind,
 }
 
 pub fn launch_game(
     buttons: Query<&GameEntry, (With<Button>, Added<Pressed>)>,
     mut commands: Commands,
     mut config: ResMut<GamesConfig>,
+    mut history: ResMut<LaunchHistory>,
     process: Option<Res<GameProcess>>,
     mut status_query: Query<&mut Text, With<StatusText>>,
 ) {
@@ -38,21 +41,38 @@ pub fn launch_game(
             continue;
         }
 
-        match Command::new(&entry.path).spawn() {
-            Ok(child) => {
-                record_launch(&mut config, &entry.name);
+        let result = match &entry.kind {
+            LaunchKind::Local(path) => spawn_process(path),
+            LaunchKind::Steam(app_id) => spawn_steam(*app_id),
+        };
 
-                commands.insert_resource(GameProcess {
-                    child,
-                    running: true,
-                    exit_code: None,
-                    name: entry.name.clone(),
-                });
+        match result {
+            Ok(maybe_child) => {
+                record_launch(
+                    &mut history,
+                    &entry.name,
+                    entry.kind.clone(),
+                    unix_timestamp_now(),
+                );
+                save_history(&history);
 
-                info!("Spawned process for {}", entry.name);
+                if let LaunchKind::Local(_) = &entry.kind {
+                    record_launch_in_config(&mut config, &entry.name);
+                }
+
+                if let Some(child) = maybe_child {
+                    commands.insert_resource(GameProcess {
+                        child,
+                        running: true,
+                        exit_code: None,
+                        name: entry.name.clone(),
+                    });
+                }
+
+                info!("Spawned {}", entry.name);
             }
             Err(error) => {
-                error!("Failed to launch {:?}: {}", entry.path, error);
+                error!("Failed to launch {}: {}", entry.name, error);
 
                 for mut text in &mut status_query {
                     *text = Text::new(format!(
@@ -65,7 +85,15 @@ pub fn launch_game(
     }
 }
 
-fn record_launch(config: &mut GamesConfig, name: &str) {
+fn spawn_process(path: &PathBuf) -> std::io::Result<Option<Child>> {
+    Command::new(path).spawn().map(Some)
+}
+
+fn spawn_steam(app_id: u64) -> std::io::Result<Option<Child>> {
+    steampunk::launch_app_id(app_id).map(|_| None)
+}
+
+fn record_launch_in_config(config: &mut GamesConfig, name: &str) {
     let Some(game) = config.games.iter_mut().find(|game| game.name == name) else {
         return;
     };

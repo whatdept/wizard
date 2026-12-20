@@ -2,18 +2,29 @@ use std::path::Path;
 
 use bevy::prelude::*;
 
+use crate::config::history::{LaunchHistory, LaunchKind};
 use crate::config::GamesConfig;
+use crate::runtime::steam::SteamLibrary;
 use crate::ui::status::StatusText;
 use crate::ui::theme::{SURFACE_RAISED, TEXT_FAINT, TEXT_MUTED};
-use crate::ui::widgets::{channel_tile, no_games_configured};
+use crate::ui::widgets::channel_tile;
 use crate::ui::{AppPage, PageContent};
 
 #[derive(Component)]
 pub struct HomePageBuilt;
 
+struct HomeGame {
+    name: String,
+    kind: LaunchKind,
+    last_played: Option<u64>,
+    pinned: bool,
+}
+
 pub fn setup_home_page(
     mut commands: Commands,
     config: Res<GamesConfig>,
+    history: Res<LaunchHistory>,
+    steam: Res<SteamLibrary>,
     content: Query<Entity, (With<PageContent>, Without<HomePageBuilt>)>,
 ) {
     let Ok(parent) = content.single() else {
@@ -22,30 +33,25 @@ pub fn setup_home_page(
 
     commands.entity(parent).insert(HomePageBuilt);
 
-    let mut visible_games: Vec<_> = config
-        .games
-        .iter()
-        .filter(|game| game.pinned || game.last_played.is_some())
-        .collect();
+    let mut games = collect_played_games(&history, &steam);
+    add_pinned_games(&mut games, &config);
 
-    visible_games.sort_by(|left, right| {
+    games.sort_by(|left, right| {
         right
             .pinned
             .cmp(&left.pinned)
             .then(right.last_played.cmp(&left.last_played))
     });
 
-    let base = Path::new(&config.base_path);
-
-    let tile_scenes = visible_games
+    let tile_scenes = games
         .iter()
-        .map(|game| channel_tile(game.name.clone(), base.join(&game.executable)))
+        .map(|game| channel_tile(game.name.clone(), game.kind.clone()))
         .collect::<Vec<_>>();
 
-    let game_count = if config.games.len() == 1 {
+    let game_count = if games.len() == 1 {
         "1 game".to_string()
     } else {
-        format!("{} games", config.games.len())
+        format!("{} games", games.len())
     };
 
     commands.spawn_scene(bsn! {
@@ -95,16 +101,7 @@ pub fn setup_home_page(
         ]
     });
 
-    if config.games.is_empty() {
-        commands.spawn_scene(bsn! {
-            @no_games_configured(AppPage::Home)
-            ChildOf(parent)
-        });
-
-        return;
-    }
-
-    if visible_games.is_empty() {
+    if games.is_empty() {
         commands.spawn_scene(bsn! {
             Text("Nothing here yet. Pin or launch games from the Library.")
             TextFont {
@@ -113,6 +110,82 @@ pub fn setup_home_page(
             TextColor(TEXT_FAINT)
             DespawnOnExit<AppPage>(AppPage::Home)
             ChildOf(parent)
+        });
+    }
+}
+
+fn collect_played_games(
+    history: &LaunchHistory,
+    steam: &SteamLibrary,
+) -> Vec<HomeGame> {
+    let mut games: Vec<HomeGame> = Vec::new();
+
+    for entry in &history.entries {
+        match &entry.kind {
+            LaunchKind::Local(path) => {
+                if !path.is_file() {
+                    continue;
+                }
+
+                let kind = LaunchKind::Local(path.clone());
+                if games.iter().any(|game| game.kind == kind) {
+                    continue;
+                }
+
+                games.push(HomeGame {
+                    name: entry.name.clone(),
+                    kind,
+                    last_played: Some(entry.last_played),
+                    pinned: false,
+                });
+            }
+            LaunchKind::Steam(app_id) => {
+                let Some(installed) = steam.games.iter().find(|game| game.app_id == *app_id)
+                else {
+                    continue;
+                };
+
+                let kind = LaunchKind::Steam(installed.app_id);
+                if games.iter().any(|game| game.kind == kind) {
+                    continue;
+                }
+
+                games.push(HomeGame {
+                    name: installed.name.clone(),
+                    kind,
+                    last_played: Some(entry.last_played),
+                    pinned: false,
+                });
+            }
+        }
+    }
+
+    games
+}
+
+fn add_pinned_games(games: &mut Vec<HomeGame>, config: &GamesConfig) {
+    let base = Path::new(&config.base_path);
+
+    for game in &config.games {
+        if !game.pinned {
+            continue;
+        }
+
+        let path = base.join(&game.executable);
+        if !path.is_file() {
+            continue;
+        }
+
+        let kind = LaunchKind::Local(path);
+        if games.iter().any(|candidate| candidate.kind == kind) {
+            continue;
+        }
+
+        games.push(HomeGame {
+            name: game.name.clone(),
+            kind,
+            last_played: game.last_played,
+            pinned: true,
         });
     }
 }

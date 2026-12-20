@@ -1,4 +1,5 @@
 mod home_dir;
+pub mod history;
 
 use self::home_dir::home_dir;
 use bevy::ecs::resource::Resource;
