@@ -6,7 +6,7 @@ use crate::config::history::{LaunchHistory, LaunchKind};
 use crate::config::GamesConfig;
 use crate::runtime::steam::SteamLibrary;
 use crate::ui::status::StatusText;
-use crate::ui::theme::{SURFACE_RAISED, TEXT_FAINT, TEXT_MUTED};
+use crate::ui::theme::DesignSystem;
 use crate::ui::widgets::channel_tile;
 use crate::ui::{AppPage, PageContent};
 
@@ -26,6 +26,7 @@ pub fn setup_home_page(
     history: Res<LaunchHistory>,
     steam: Res<SteamLibrary>,
     content: Query<Entity, (With<PageContent>, Without<HomePageBuilt>)>,
+    design: Res<DesignSystem>,
 ) {
     let Ok(parent) = content.single() else {
         return;
@@ -45,7 +46,7 @@ pub fn setup_home_page(
 
     let tile_scenes = games
         .iter()
-        .map(|game| channel_tile(game.name.clone(), game.kind.clone()))
+        .map(|game| channel_tile(*design, game.name.clone(), game.kind.clone()))
         .collect::<Vec<_>>();
 
     let game_count = if games.len() == 1 {
@@ -59,7 +60,7 @@ pub fn setup_home_page(
             width: percent(100),
             height: percent(100),
             flex_direction: FlexDirection::Column,
-            row_gap: px(12),
+            row_gap: px({design.spacing.lg}),
         }
         DespawnOnExit<AppPage>(AppPage::Home)
         ChildOf(parent)
@@ -68,8 +69,8 @@ pub fn setup_home_page(
                 flex_grow: 1.0,
                 display: Display::Grid,
                 grid_template_columns: RepeatedGridTrack::flex::<RepeatedGridTrack>(4, 1.0),
-                column_gap: px(12),
-                row_gap: px(12),
+                column_gap: px({design.spacing.lg}),
+                row_gap: px({design.spacing.lg}),
                 align_content: AlignContent::Start,
             }
             Children [
@@ -77,26 +78,26 @@ pub fn setup_home_page(
             ]
             --
             Node {
-                height: px(40),
-                padding: UiRect::horizontal(px(16)),
+                height: px({design.sizes.footer_height}),
+                padding: UiRect::horizontal(px({design.spacing.xl})),
                 align_items: AlignItems::Center,
                 justify_content: JustifyContent::SpaceBetween,
-                border_radius: BorderRadius::MAX,
+                border_radius: {design.radius.pill},
             }
-            BackgroundColor(SURFACE_RAISED)
+            BackgroundColor({design.colors.surface_raised})
             Children [
                 Text("Select a game to launch")
                 TextFont {
-                    font_size: px(13),
+                    font_size: px({design.text.small}),
                 }
-                TextColor(TEXT_MUTED)
+                TextColor({design.colors.text_muted})
                 StatusText
                 --
                 Text({game_count})
                 TextFont {
-                    font_size: px(13),
+                    font_size: px({design.text.small}),
                 }
-                TextColor(TEXT_FAINT)
+                TextColor({design.colors.text_faint})
             ]
         ]
     });
@@ -105,9 +106,9 @@ pub fn setup_home_page(
         commands.spawn_scene(bsn! {
             Text("Nothing here yet. Pin or launch games from the Library.")
             TextFont {
-                font_size: px(16),
+                font_size: px({design.text.subtitle}),
             }
-            TextColor(TEXT_FAINT)
+            TextColor({design.colors.text_faint})
             DespawnOnExit<AppPage>(AppPage::Home)
             ChildOf(parent)
         });

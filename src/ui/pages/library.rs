@@ -14,9 +14,7 @@ use crate::runtime::local_games::{
     GameExecutableField, GameNameField, LocalGamesUi, RemoveGameButton,
 };
 use crate::runtime::steam::SteamLibrary;
-use crate::ui::theme::{
-    ACCENT, BORDER, SURFACE, SURFACE_RAISED, TEXT_FAINT, TEXT_MUTED, TEXT_PRIMARY, TEXT_SECONDARY,
-};
+use crate::ui::theme::DesignSystem;
 use crate::ui::widgets::{channel_tile, no_games_configured};
 use crate::ui::{AppPage, PageContent};
 
@@ -28,6 +26,7 @@ pub struct LibraryContent;
 
 pub fn setup_library_page(
     mut commands: Commands,
+    design: Res<DesignSystem>,
     steam: Res<SteamLibrary>,
     mut ui: ResMut<LocalGamesUi>,
     content: Query<Entity, With<PageContent>>,
@@ -42,7 +41,7 @@ pub fn setup_library_page(
                 width: percent(100),
                 flex_grow: 1.0,
                 overflow: Overflow::scroll_y(),
-                scrollbar_width: 10.0,
+                scrollbar_width: {design.sizes.scrollbar_width},
             }
             DespawnOnExit<AppPage>(AppPage::Library)
             ChildOf(parent)
@@ -54,7 +53,7 @@ pub fn setup_library_page(
             Node {
                 width: percent(100),
                 flex_direction: FlexDirection::Column,
-                row_gap: px(16),
+                row_gap: px({design.spacing.xl}),
             }
             LibraryContent
             DespawnOnExit<AppPage>(AppPage::Library)
@@ -67,36 +66,36 @@ pub fn setup_library_page(
         Node {
             width: percent(100),
             flex_direction: FlexDirection::Column,
-            row_gap: px(8),
+            row_gap: px({design.spacing.sm}),
         }
         DespawnOnExit<AppPage>(AppPage::Library)
         ChildOf(content_column)
         Children [
             Text("Library")
             TextFont {
-                font_size: px(28),
+                font_size: px({design.text.page_title}),
             }
-            TextColor(TEXT_PRIMARY)
+            TextColor({design.colors.text_primary})
             --
             Text("All your games.")
             TextFont {
-                font_size: px(16),
+                font_size: px({design.text.subtitle}),
             }
-            TextColor(TEXT_MUTED)
+            TextColor({design.colors.text_muted})
             --
             Text("Your launch history will appear here.")
             TextFont {
-                font_size: px(16),
+                font_size: px({design.text.subtitle}),
             }
-            TextColor(TEXT_FAINT)
+            TextColor({design.colors.text_faint})
         ]
     });
 
     if !steam.games.is_empty() {
-        spawn_steam_section(&mut commands, content_column, &steam);
+        spawn_steam_section(&mut commands, content_column, &steam, &design);
     }
 
-    spawn_local_games_section(&mut commands, content_column);
+    spawn_local_games_section(&mut commands, content_column, &design);
     ui.list_dirty = true;
 }
 
@@ -104,34 +103,35 @@ fn spawn_steam_section(
     commands: &mut Commands,
     parent: Entity,
     steam: &SteamLibrary,
+    design: &DesignSystem,
 ) {
     let tiles = steam
         .games
         .iter()
-        .map(|game| channel_tile(game.name.clone(), LaunchKind::Steam(game.app_id)))
+        .map(|game| channel_tile(*design, game.name.clone(), LaunchKind::Steam(game.app_id)))
         .collect::<Vec<_>>();
 
     commands.spawn_scene(bsn! {
         Node {
             width: percent(100),
             flex_direction: FlexDirection::Column,
-            row_gap: px(8),
+            row_gap: px({design.spacing.sm}),
         }
         DespawnOnExit<AppPage>(AppPage::Library)
         ChildOf(parent)
         Children [
             Text("Steam library")
             TextFont {
-                font_size: px(20),
+                font_size: px({design.text.section_title}),
             }
-            TextColor(TEXT_SECONDARY)
+            TextColor({design.colors.text_secondary})
             --
             Node {
                 width: percent(100),
                 display: Display::Grid,
                 grid_template_columns: RepeatedGridTrack::flex::<RepeatedGridTrack>(4, 1.0),
-                column_gap: px(12),
-                row_gap: px(12),
+                column_gap: px({design.spacing.lg}),
+                row_gap: px({design.spacing.lg}),
             }
             Children [
                 {tiles}
@@ -140,12 +140,12 @@ fn spawn_steam_section(
     });
 }
 
-fn spawn_local_games_section(commands: &mut Commands, parent: Entity) {
+fn spawn_local_games_section(commands: &mut Commands, parent: Entity, design: &DesignSystem) {
     commands.spawn_scene(bsn! {
         Node {
             width: percent(100),
             flex_direction: FlexDirection::Column,
-            row_gap: px(8),
+            row_gap: px({design.spacing.sm}),
         }
         DespawnOnExit<AppPage>(AppPage::Library)
         ChildOf(parent)
@@ -158,11 +158,11 @@ fn spawn_local_games_section(commands: &mut Commands, parent: Entity) {
             Children [
                 Text("Local")
                 TextFont {
-                    font_size: px(20),
+                    font_size: px({design.text.section_title}),
                 }
-                TextColor(TEXT_SECONDARY)
+                TextColor({design.colors.text_secondary})
                 --
-                @add_game_button()
+                @add_game_button(*design)
             ]
             --
             LocalGamesList
@@ -170,112 +170,112 @@ fn spawn_local_games_section(commands: &mut Commands, parent: Entity) {
                 width: percent(100),
                 display: Display::Grid,
                 grid_template_columns: RepeatedGridTrack::flex::<RepeatedGridTrack>(4, 1.0),
-                column_gap: px(12),
-                row_gap: px(12),
+                column_gap: px({design.spacing.lg}),
+                row_gap: px({design.spacing.lg}),
             }
         ]
     });
 }
 
-fn add_game_button() -> impl Scene {
+fn add_game_button(design: DesignSystem) -> impl Scene {
     bsn! {
         Button
         AddGameButton
         TabIndex(0)
         AutoDirectionalNavigation::default()
         Node {
-            min_height: px(28),
-            padding: UiRect::horizontal(px(10)),
+            min_height: px({design.sizes.small_button_height}),
+            padding: UiRect::horizontal(px({design.spacing.md})),
             align_items: AlignItems::Center,
             justify_content: JustifyContent::Center,
-            border_radius: BorderRadius::all(px(6)),
+            border_radius: BorderRadius::all(px({design.radius.xs})),
         }
-        BackgroundColor(ACCENT)
+        BackgroundColor({design.colors.accent})
         Children [
             Text("Add game")
             TextFont {
-                font_size: px(13),
+                font_size: px({design.text.small}),
             }
-            TextColor(TEXT_PRIMARY)
+            TextColor({design.colors.text_primary})
         ]
     }
 }
 
-pub fn add_game_form() -> impl Scene {
+fn add_game_form(design: DesignSystem) -> impl Scene {
     bsn! {
         Node {
-            width: px(360),
+            width: px({design.sizes.form_width}),
             flex_direction: FlexDirection::Column,
-            row_gap: px(8),
-            padding: UiRect::all(px(14)),
-            border: px(1),
-            border_radius: BorderRadius::all(px(10)),
+            row_gap: px({design.spacing.sm}),
+            padding: UiRect::all(px({design.spacing.xl})),
+            border: px({design.sizes.border_width}),
+            border_radius: BorderRadius::all(px({design.radius.sm})),
         }
-        BackgroundColor(SURFACE)
-        BorderColor::from(BORDER)
+        BackgroundColor({design.colors.surface})
+        BorderColor::from({design.colors.border})
         AddGameForm
         Children [
             Text("Add a local game")
             TextFont {
-                font_size: px(18),
+                font_size: px({design.text.dialog_title}),
             }
-            TextColor(TEXT_PRIMARY)
+            TextColor({design.colors.text_primary})
             --
-            @form_field_label("Name")
+            @form_field_label(design, "Name")
             --
-            @game_name_input()
+            @game_name_input(design)
             --
-            @form_field_label("Executable path")
+            @form_field_label(design, "Executable path")
             --
             Node {
                 width: percent(100),
                 align_items: AlignItems::Center,
-                column_gap: px(6),
+                column_gap: px({design.spacing.xs}),
             }
             Children [
-                @game_executable_input()
+                @game_executable_input(design)
                 --
-                @browse_executable_button()
+                @browse_executable_button(design)
             ]
             --
             Node {
                 align_items: AlignItems::Center,
                 justify_content: JustifyContent::FlexEnd,
-                column_gap: px(8),
+                column_gap: px({design.spacing.sm}),
             }
             Children [
-                @form_cancel_button()
+                @form_cancel_button(design)
                 --
-                @form_confirm_button()
+                @form_confirm_button(design)
             ]
         ]
     }
 }
 
-fn form_field_label(label: &str) -> impl Scene {
+fn form_field_label(design: DesignSystem, label: &str) -> impl Scene {
     let label = label.to_string();
 
     bsn! {
         Text({label})
         TextFont {
-            font_size: px(13),
+            font_size: px({design.text.small}),
         }
-        TextColor(TEXT_MUTED)
+        TextColor({design.colors.text_muted})
     }
 }
 
-fn game_name_input() -> impl Scene {
+fn game_name_input(design: DesignSystem) -> impl Scene {
     bsn! {
         Node {
             width: percent(100),
-            min_height: px(36),
-            padding: UiRect::horizontal(px(10)),
+            min_height: px({design.sizes.input_height}),
+            padding: UiRect::horizontal(px({design.spacing.md})),
             align_items: AlignItems::Center,
-            border: px(1),
-            border_radius: BorderRadius::all(px(6)),
+            border: px({design.sizes.border_width}),
+            border_radius: BorderRadius::all(px({design.radius.xs})),
         }
-        BackgroundColor(SURFACE_RAISED)
-        BorderColor::from(BORDER)
+        BackgroundColor({design.colors.surface_raised})
+        BorderColor::from({design.colors.border})
         TextInput
         EditableText::default()
         GameNameField
@@ -283,110 +283,111 @@ fn game_name_input() -> impl Scene {
         TabIndex(0)
         AutoDirectionalNavigation::default()
         TextFont {
-            font_size: px(16),
+            font_size: px({design.text.subtitle}),
         }
-        TextColor(TEXT_PRIMARY)
+        TextColor({design.colors.text_primary})
     }
 }
 
-fn game_executable_input() -> impl Scene {
+fn game_executable_input(design: DesignSystem) -> impl Scene {
     bsn! {
         Node {
             flex_grow: 1.0,
-            min_height: px(36),
-            padding: UiRect::horizontal(px(10)),
+            min_height: px({design.sizes.input_height}),
+            padding: UiRect::horizontal(px({design.spacing.md})),
             align_items: AlignItems::Center,
-            border: px(1),
-            border_radius: BorderRadius::all(px(6)),
+            border: px({design.sizes.border_width}),
+            border_radius: BorderRadius::all(px({design.radius.xs})),
         }
-        BackgroundColor(SURFACE_RAISED)
-        BorderColor::from(BORDER)
+        BackgroundColor({design.colors.surface_raised})
+        BorderColor::from({design.colors.border})
         TextInput
         EditableText::default()
         GameExecutableField
         TabIndex(1)
         AutoDirectionalNavigation::default()
         TextFont {
-            font_size: px(16),
+            font_size: px({design.text.subtitle}),
         }
-        TextColor(TEXT_PRIMARY)
+        TextColor({design.colors.text_primary})
     }
 }
 
-fn browse_executable_button() -> impl Scene {
+fn browse_executable_button(design: DesignSystem) -> impl Scene {
     bsn! {
         Button
         BrowseExecutableButton
         TabIndex(0)
         AutoDirectionalNavigation::default()
         Node {
-            min_height: px(36),
-            padding: UiRect::horizontal(px(10)),
+            min_height: px({design.sizes.input_height}),
+            padding: UiRect::horizontal(px({design.spacing.md})),
             align_items: AlignItems::Center,
             justify_content: JustifyContent::Center,
-            border_radius: BorderRadius::all(px(6)),
+            border_radius: BorderRadius::all(px({design.radius.xs})),
         }
-        BackgroundColor(SURFACE_RAISED)
+        BackgroundColor({design.colors.surface_raised})
         Children [
             Text("Browse")
             TextFont {
-                font_size: px(13),
+                font_size: px({design.text.small}),
             }
-            TextColor(TEXT_PRIMARY)
+            TextColor({design.colors.text_primary})
         ]
     }
 }
 
-fn form_cancel_button() -> impl Scene {
+fn form_cancel_button(design: DesignSystem) -> impl Scene {
     bsn! {
         Button
         AddGameCancel
         TabIndex(0)
         AutoDirectionalNavigation::default()
         Node {
-            min_height: px(28),
-            padding: UiRect::horizontal(px(10)),
+            min_height: px({design.sizes.small_button_height}),
+            padding: UiRect::horizontal(px({design.spacing.md})),
             align_items: AlignItems::Center,
             justify_content: JustifyContent::Center,
-            border_radius: BorderRadius::all(px(6)),
+            border_radius: BorderRadius::all(px({design.radius.xs})),
         }
-        BackgroundColor(SURFACE_RAISED)
+        BackgroundColor({design.colors.surface_raised})
         Children [
             Text("Cancel")
             TextFont {
-                font_size: px(13),
+                font_size: px({design.text.small}),
             }
-            TextColor(TEXT_PRIMARY)
+            TextColor({design.colors.text_primary})
         ]
     }
 }
 
-fn form_confirm_button() -> impl Scene {
+fn form_confirm_button(design: DesignSystem) -> impl Scene {
     bsn! {
         Button
         AddGameConfirm
         TabIndex(0)
         AutoDirectionalNavigation::default()
         Node {
-            min_height: px(28),
-            padding: UiRect::horizontal(px(10)),
+            min_height: px({design.sizes.small_button_height}),
+            padding: UiRect::horizontal(px({design.spacing.md})),
             align_items: AlignItems::Center,
             justify_content: JustifyContent::Center,
-            border_radius: BorderRadius::all(px(6)),
+            border_radius: BorderRadius::all(px({design.radius.xs})),
         }
-        BackgroundColor(ACCENT)
+        BackgroundColor({design.colors.accent})
         Children [
             Text("Add")
             TextFont {
-                font_size: px(13),
+                font_size: px({design.text.small}),
             }
-            TextColor(TEXT_PRIMARY)
+            TextColor({design.colors.text_primary})
         ]
     }
 }
 
 pub fn sync_add_game_form(
     mut commands: Commands,
+    design: Res<DesignSystem>,
     ui: Res<LocalGamesUi>,
     content: Query<Entity, With<LibraryContent>>,
     forms: Query<Entity, (With<AddGameForm>, Without<LibraryContent>)>,
@@ -400,7 +401,7 @@ pub fn sync_add_game_form(
 
     if form_open && existing.is_none() {
         commands.spawn_scene(bsn! {
-            @add_game_form()
+            @add_game_form(*design)
             DespawnOnExit<AppPage>(AppPage::Library)
             ChildOf(parent)
         });
@@ -415,6 +416,7 @@ pub fn sync_add_game_form(
 
 pub fn sync_local_games_list(
     mut commands: Commands,
+    design: Res<DesignSystem>,
     mut ui: ResMut<LocalGamesUi>,
     config: Res<GamesConfig>,
     lists: Query<Entity, (With<LocalGamesList>, Without<LibraryContent>)>,
@@ -432,7 +434,7 @@ pub fn sync_local_games_list(
 
     if config.games.is_empty() {
         commands.spawn_scene(bsn! {
-            @no_games_configured(AppPage::Library)
+            @no_games_configured(*design, AppPage::Library)
             ChildOf(container)
         });
 
@@ -444,6 +446,7 @@ pub fn sync_local_games_list(
     for game in &config.games {
         commands.spawn_scene(bsn! {
             @local_game_tile(
+                *design,
                 game.name.clone(),
                 LaunchKind::Local(base.join(&game.executable)),
             )
@@ -453,35 +456,35 @@ pub fn sync_local_games_list(
     }
 }
 
-fn local_game_tile(name: String, kind: LaunchKind) -> impl Scene {
+fn local_game_tile(design: DesignSystem, name: String, kind: LaunchKind) -> impl Scene {
     bsn! {
         Node {
             position_type: PositionType::Relative,
             width: percent(100),
         }
         Children [
-            @channel_tile(name.clone(), kind)
+            @channel_tile(design, name.clone(), kind)
             --
             Node {
                 position_type: PositionType::Absolute,
-                top: px(6),
-                right: px(6),
-                width: px(28),
-                height: px(28),
+                top: px({design.spacing.xs}),
+                right: px({design.spacing.xs}),
+                width: px({design.sizes.small_button_height}),
+                height: px({design.sizes.small_button_height}),
                 align_items: AlignItems::Center,
                 justify_content: JustifyContent::Center,
-                border_radius: BorderRadius::all(px(7)),
+                border_radius: BorderRadius::all(px({design.radius.xs})),
             }
-            BackgroundColor(SURFACE)
-            BorderColor::from(BORDER)
+            BackgroundColor({design.colors.surface})
+            BorderColor::from({design.colors.border})
             Children [
-                @remove_game_button(name)
+                @remove_game_button(design, name)
             ]
         ]
     }
 }
 
-fn remove_game_button(name: String) -> impl Scene {
+fn remove_game_button(design: DesignSystem, name: String) -> impl Scene {
     bsn! {
         Button
         RemoveGameButton {
@@ -498,9 +501,9 @@ fn remove_game_button(name: String) -> impl Scene {
         Children [
             Text("×")
             TextFont {
-                font_size: px(16),
+                font_size: px({design.text.subtitle}),
             }
-            TextColor(TEXT_FAINT)
+            TextColor({design.colors.text_faint})
         ]
     }
 }

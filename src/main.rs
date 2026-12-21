@@ -15,6 +15,7 @@ use config::history::load_history;
 use runtime::blender::{BlenderAutoUpdateState, BlenderState};
 use runtime::local_games::LocalGamesUi;
 use runtime::steam::SteamLibrary;
+use ui::theme::DesignSystem;
 use ui::AppPage;
 
 fn main() {
@@ -48,6 +49,7 @@ fn main() {
     install_app_font(&mut app);
     app.add_plugins(ui::gamepad::MenuNavigationPlugin);
     app.init_state::<AppPage>();
+    app.insert_resource(DesignSystem::default());
     app.init_resource::<BlenderState>();
     app.init_resource::<BlenderAutoUpdateState>();
     app.init_resource::<SteamLibrary>();

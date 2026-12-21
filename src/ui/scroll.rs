@@ -2,7 +2,7 @@ use bevy::input::mouse::{MouseScrollUnit, MouseWheel};
 use bevy::picking::hover::HoverMap;
 use bevy::prelude::*;
 
-const LINE_HEIGHT: f32 = 24.0;
+use crate::ui::theme::DesignSystem;
 
 #[derive(EntityEvent, Debug)]
 #[entity_event(propagate, auto_propagate)]
@@ -14,13 +14,14 @@ pub struct Scroll {
 pub fn send_scroll_events(
     mut mouse_wheel_reader: MessageReader<MouseWheel>,
     hover_map: Res<HoverMap>,
+    design: Res<DesignSystem>,
     mut commands: Commands,
 ) {
     for mouse_wheel in mouse_wheel_reader.read() {
         let mut delta = -Vec2::new(mouse_wheel.x, mouse_wheel.y);
 
         if mouse_wheel.unit == MouseScrollUnit::Line {
-            delta *= LINE_HEIGHT;
+            delta *= design.sizes.scroll_line_height;
         }
 
         for pointer_map in hover_map.values() {

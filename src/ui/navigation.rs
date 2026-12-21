@@ -5,13 +5,13 @@ use bevy::ui::auto_directional_navigation::AutoDirectionalNavigation;
 use bevy::ui::Pressed;
 use bevy::ui_widgets::Button;
 
-use crate::ui::theme::{SURFACE_RAISED, TEXT_SECONDARY};
+use crate::ui::theme::DesignSystem;
 use crate::ui::AppPage;
 
 #[derive(Component, Clone, Default)]
 pub struct PageButton(pub AppPage);
 
-pub fn page_button(page: AppPage, label: &str) -> impl Scene {
+pub fn page_button(design: DesignSystem, page: AppPage, label: &str) -> impl Scene {
     bsn! {
         Button
         PageButton(page)
@@ -19,18 +19,18 @@ pub fn page_button(page: AppPage, label: &str) -> impl Scene {
         AutoDirectionalNavigation::default()
         Node {
             width: percent(100),
-            height: px(44),
-            padding: UiRect::horizontal(px(12)),
+            height: px({design.sizes.page_button_height}),
+            padding: UiRect::horizontal(px({design.spacing.lg})),
             align_items: AlignItems::Center,
             justify_content: JustifyContent::Start,
         }
-        BackgroundColor(SURFACE_RAISED)
+        BackgroundColor({design.colors.surface_raised})
         Children [
             Text({label.to_string()})
             TextFont {
-                font_size: px(16),
+                font_size: px({design.text.subtitle}),
             }
-            TextColor(TEXT_SECONDARY)
+            TextColor({design.colors.text_secondary})
             TextLayout {
                 linebreak: LineBreak::NoWrap,
                 ..TextLayout::default()

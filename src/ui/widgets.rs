@@ -6,12 +6,10 @@ use bevy::ui_widgets::Button;
 
 use crate::config::history::LaunchKind;
 use crate::runtime::GameEntry;
-use crate::ui::theme::{
-    ACCENT, BORDER, ERROR, SURFACE_RAISED, TEXT_PRIMARY,
-};
+use crate::ui::theme::DesignSystem;
 use crate::ui::AppPage;
 
-pub fn channel_tile(name: String, kind: LaunchKind) -> impl Scene {
+pub fn channel_tile(design: DesignSystem, name: String, kind: LaunchKind) -> impl Scene {
     let monogram = name
         .chars()
         .next()
@@ -29,38 +27,38 @@ pub fn channel_tile(name: String, kind: LaunchKind) -> impl Scene {
         AutoDirectionalNavigation::default()
         Node {
             width: percent(100),
-            height: px(130),
+            height: px({design.sizes.tile_height}),
             flex_direction: FlexDirection::Column,
             align_items: AlignItems::Center,
             justify_content: JustifyContent::Center,
-            row_gap: px(8),
-            border: px(1),
-            border_radius: BorderRadius::all(px(12)),
+            row_gap: px({design.spacing.sm}),
+            border: px({design.sizes.border_width}),
+            border_radius: BorderRadius::all(px({design.radius.md})),
         }
-        BorderColor::from(BORDER)
-        BackgroundColor(SURFACE_RAISED)
+        BorderColor::from({design.colors.border})
+        BackgroundColor({design.colors.surface_raised})
         Children [
             Node {
-                width: px(56),
-                height: px(56),
+                width: px({design.sizes.monogram}),
+                height: px({design.sizes.monogram}),
                 align_items: AlignItems::Center,
                 justify_content: JustifyContent::Center,
-                border_radius: BorderRadius::all(px(10)),
+                border_radius: BorderRadius::all(px({design.radius.sm})),
             }
-            BackgroundColor(ACCENT)
+            BackgroundColor({design.colors.accent})
             Children [
                 Text({monogram})
                 TextFont {
-                    font_size: px(26),
+                    font_size: px({design.text.monogram}),
                 }
-                TextColor(TEXT_PRIMARY)
+                TextColor({design.colors.text_primary})
             ]
             --
             Text({name})
             TextFont {
-                font_size: px(13),
+                font_size: px({design.text.small}),
             }
-            TextColor(TEXT_PRIMARY)
+            TextColor({design.colors.text_primary})
             TextLayout {
                 justify: Justify::Center,
                 ..TextLayout::default()
@@ -69,13 +67,13 @@ pub fn channel_tile(name: String, kind: LaunchKind) -> impl Scene {
     }
 }
 
-pub fn no_games_configured(page: AppPage) -> impl Scene {
+pub fn no_games_configured(design: DesignSystem, page: AppPage) -> impl Scene {
     bsn! {
         Text("No games configured in games.ron")
         TextFont {
-            font_size: px(18),
+            font_size: px({design.text.dialog_title}),
         }
-        TextColor(ERROR)
+        TextColor({design.colors.error})
         DespawnOnExit<AppPage>(page)
     }
 }

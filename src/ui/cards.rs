@@ -2,7 +2,7 @@ use bevy::picking::hover::Hovered;
 use bevy::prelude::*;
 
 use crate::runtime::{GameEntry, GameProcess};
-use crate::ui::theme::{ACCENT, BORDER, SURFACE_HOVER, SURFACE_RAISED};
+use crate::ui::theme::DesignSystem;
 
 pub fn update_card_styles(
     mut cards: Query<(
@@ -12,6 +12,7 @@ pub fn update_card_styles(
         &mut BackgroundColor,
     )>,
     process: Option<Res<GameProcess>>,
+    design: Res<DesignSystem>,
 ) {
     let running_name = process
         .as_ref()
@@ -21,16 +22,20 @@ pub fn update_card_styles(
     for (entry, hovered, mut border, mut background) in &mut cards {
         let is_running = running_name == Some(entry.name.as_str());
 
-        let target_border = BorderColor::from(if is_running { ACCENT } else { BORDER });
+        let target_border = BorderColor::from(if is_running {
+            design.colors.accent
+        } else {
+            design.colors.border
+        });
 
         if *border != target_border {
             *border = target_border;
         }
 
         let target_background = BackgroundColor(if is_running || hovered.0 {
-            SURFACE_HOVER
+            design.colors.surface_hover
         } else {
-            SURFACE_RAISED
+            design.colors.surface_raised
         });
 
         if *background != target_background {

@@ -11,12 +11,8 @@ use bevy::ui::Pressed;
 use bevy_action_map::prelude::*;
 
 use crate::ui::navigation::PageButton;
-use crate::ui::theme::ACCENT;
+use crate::ui::theme::DesignSystem;
 use crate::ui::AppPage;
-
-const FOCUS_RING_INSET: f32 = -2.0;
-const FOCUS_RING_WIDTH: f32 = 2.0;
-const FOCUS_RING_RADIUS: f32 = 6.0;
 
 #[derive(InputAction)]
 #[action(path = "launcher.navigate_up", output = bool, intent = Button)]
@@ -201,6 +197,7 @@ struct FocusRing;
 fn update_focus_ring(
     input_focus: Res<InputFocus>,
     mut target: ResMut<FocusRingTarget>,
+    design: Res<DesignSystem>,
     mut commands: Commands,
     rings: Query<Entity, With<FocusRing>>,
 ) {
@@ -219,24 +216,24 @@ fn update_focus_ring(
         return;
     };
 
-    let ring = commands.spawn_scene(focus_ring_scene()).id();
+    let ring = commands.spawn_scene(focus_ring_scene(*design)).id();
     commands.entity(focused).add_child(ring);
 }
 
 
-fn focus_ring_scene() -> impl Scene {
+fn focus_ring_scene(design: DesignSystem) -> impl Scene {
     bsn! {
         FocusRing
         Node {
             position_type: PositionType::Absolute,
-            left: px(FOCUS_RING_INSET),
-            right: px(FOCUS_RING_INSET),
-            top: px(FOCUS_RING_INSET),
-            bottom: px(FOCUS_RING_INSET),
-            border: px(FOCUS_RING_WIDTH),
-            border_radius: BorderRadius::all(px(FOCUS_RING_RADIUS)),
+            left: px({design.focus_ring.inset}),
+            right: px({design.focus_ring.inset}),
+            top: px({design.focus_ring.inset}),
+            bottom: px({design.focus_ring.inset}),
+            border: px({design.focus_ring.width}),
+            border_radius: BorderRadius::all(px({design.focus_ring.radius})),
         }
-        BorderColor::all(ACCENT)
+        BorderColor::all({design.focus_ring.color})
         Pickable::IGNORE
     }
 }

@@ -8,7 +8,7 @@ use crate::runtime::blender::{
     BlenderRefreshButton, BlenderState, InstalledBlender, checked_label, refresh_installed,
     request_remote_versions, take_available_dirty, take_installed_dirty,
 };
-use crate::ui::theme::{ACCENT, SURFACE, SURFACE_RAISED, TEXT_FAINT, TEXT_MUTED, TEXT_PRIMARY};
+use crate::ui::theme::DesignSystem;
 use crate::ui::{AppPage, PageContent};
 
 #[derive(Component, Clone, Default)]
@@ -32,6 +32,7 @@ pub struct BlenderLastChecked;
 pub fn setup_creative_apps_page(
     mut commands: Commands,
     content: Query<Entity, With<PageContent>>,
+    design: Res<DesignSystem>,
     mut state: ResMut<BlenderState>,
 ) {
     let Ok(parent) = content.single() else {
@@ -46,39 +47,39 @@ pub fn setup_creative_apps_page(
             width: percent(100),
             height: percent(100),
             flex_direction: FlexDirection::Column,
-            row_gap: px(16),
+            row_gap: px({design.spacing.xl}),
         }
         DespawnOnExit<AppPage>(AppPage::CreativeApps)
         ChildOf(parent)
         Children [
             Text("Creative Apps")
             TextFont {
-                font_size: px(28),
+                font_size: px({design.text.page_title}),
             }
-            TextColor(TEXT_PRIMARY)
+            TextColor({design.colors.text_primary})
             --
             Text("Manage your creative tools.")
             TextFont {
-                font_size: px(16),
+                font_size: px({design.text.subtitle}),
             }
-            TextColor(TEXT_MUTED)
+            TextColor({design.colors.text_muted})
             --
-            @blender_section()
+            @blender_section(*design)
             --
-            @available_section(&state)
+            @available_section(*design, &state)
         ]
     });
 }
 
-fn blender_section() -> impl Scene {
+fn blender_section(design: DesignSystem) -> impl Scene {
     bsn! {
         Node {
             flex_direction: FlexDirection::Column,
-            row_gap: px(12),
-            padding: UiRect::all(px(16)),
-            border_radius: BorderRadius::all(px(12)),
+            row_gap: px({design.spacing.lg}),
+            padding: UiRect::all(px({design.spacing.xl})),
+            border_radius: BorderRadius::all(px({design.radius.md})),
         }
-        BackgroundColor(SURFACE_RAISED)
+        BackgroundColor({design.colors.surface_raised})
         Children [
             Node {
                 width: percent(100),
@@ -88,58 +89,58 @@ fn blender_section() -> impl Scene {
             Children [
                 Text("Blender")
                 TextFont {
-                    font_size: px(20),
+                    font_size: px({design.text.section_title}),
                 }
-                TextColor(TEXT_PRIMARY)
+                TextColor({design.colors.text_primary})
                 --
-                @blender_cleanup_button()
+                @blender_cleanup_button(design)
             ]
             --
             BlenderInstalledList
             Node {
                 width: percent(100),
                 flex_direction: FlexDirection::Column,
-                row_gap: px(6),
+                row_gap: px({design.spacing.xs}),
             }
             --
-            @blender_activity_bar()
+            @blender_activity_bar(design)
         ]
     }
 }
 
-fn blender_cleanup_button() -> impl Scene {
+fn blender_cleanup_button(design: DesignSystem) -> impl Scene {
     bsn! {
         Button
         BlenderCleanupButton
         Node {
-            min_height: px(28),
-            padding: UiRect::horizontal(px(10)),
+            min_height: px({design.sizes.small_button_height}),
+            padding: UiRect::horizontal(px({design.spacing.md})),
             align_items: AlignItems::Center,
             justify_content: JustifyContent::Center,
-            border_radius: BorderRadius::all(px(6)),
+            border_radius: BorderRadius::all(px({design.radius.xs})),
         }
-        BackgroundColor(SURFACE)
+        BackgroundColor({design.colors.surface})
         Children [
             Text("Clean up")
             TextFont {
-                font_size: px(13),
+                font_size: px({design.text.small}),
             }
-            TextColor(TEXT_PRIMARY)
+            TextColor({design.colors.text_primary})
         ]
     }
 }
 
-fn available_section(state: &BlenderState) -> impl Scene {
+fn available_section(design: DesignSystem, state: &BlenderState) -> impl Scene {
     let last_checked_label = checked_label(state);
 
     bsn! {
         Node {
             flex_direction: FlexDirection::Column,
-            row_gap: px(12),
-            padding: UiRect::all(px(16)),
-            border_radius: BorderRadius::all(px(12)),
+            row_gap: px({design.spacing.lg}),
+            padding: UiRect::all(px({design.spacing.xl})),
+            border_radius: BorderRadius::all(px({design.radius.md})),
         }
-        BackgroundColor(SURFACE_RAISED)
+        BackgroundColor({design.colors.surface_raised})
         Children [
             Node {
                 width: percent(100),
@@ -149,95 +150,95 @@ fn available_section(state: &BlenderState) -> impl Scene {
             Children [
                 Text("Available versions")
                 TextFont {
-                    font_size: px(20),
+                    font_size: px({design.text.section_title}),
                 }
-                TextColor(TEXT_PRIMARY)
+                TextColor({design.colors.text_primary})
                 --
-                @blender_refresh_button()
+                @blender_refresh_button(design)
             ]
             --
             Text({last_checked_label})
             TextFont {
-                font_size: px(12),
+                font_size: px({design.text.micro}),
             }
-            TextColor(TEXT_FAINT)
+            TextColor({design.colors.text_faint})
             BlenderLastChecked
             --
             BlenderAvailableList
             Node {
                 width: percent(100),
                 flex_direction: FlexDirection::Column,
-                row_gap: px(6),
+                row_gap: px({design.spacing.xs}),
             }
         ]
     }
 }
 
-fn blender_refresh_button() -> impl Scene {
+fn blender_refresh_button(design: DesignSystem) -> impl Scene {
     bsn! {
         Button
         BlenderRefreshButton
         Node {
-            min_height: px(28),
-            padding: UiRect::horizontal(px(10)),
+            min_height: px({design.sizes.small_button_height}),
+            padding: UiRect::horizontal(px({design.spacing.md})),
             align_items: AlignItems::Center,
             justify_content: JustifyContent::Center,
-            border_radius: BorderRadius::all(px(6)),
+            border_radius: BorderRadius::all(px({design.radius.xs})),
         }
-        BackgroundColor(SURFACE)
+        BackgroundColor({design.colors.surface})
         Children [
             Text("Check for updates")
             TextFont {
-                font_size: px(13),
+                font_size: px({design.text.small}),
             }
-            TextColor(TEXT_PRIMARY)
+            TextColor({design.colors.text_primary})
         ]
     }
 }
 
-fn blender_activity_bar() -> impl Scene {
+fn blender_activity_bar(design: DesignSystem) -> impl Scene {
     bsn! {
         Node {
             width: percent(100),
             flex_direction: FlexDirection::Column,
-            row_gap: px(8),
+            row_gap: px({design.spacing.sm}),
         }
         Children [
             Node {
-                height: px(18),
+                height: px({design.sizes.status_height}),
                 width: percent(100),
             }
             Children [
                 Text("")
                 TextFont {
-                    font_size: px(13),
+                    font_size: px({design.text.small}),
                 }
-                TextColor(TEXT_MUTED)
+                TextColor({design.colors.text_muted})
                 BlenderStatusText
             ]
             --
             BlenderProgressContainer
             Node {
-                height: px(6),
+                height: px({design.sizes.progress_height}),
                 width: percent(100),
-                border_radius: BorderRadius::MAX,
+                border_radius: {design.radius.pill},
                 display: Display::None,
             }
-            BackgroundColor(SURFACE)
+            BackgroundColor({design.colors.surface})
             Children [
                 BlenderProgressBar
                 Node {
                     height: percent(100),
                     width: percent(0),
-                    border_radius: BorderRadius::MAX,
+                    border_radius: {design.radius.pill},
                 }
-                BackgroundColor(ACCENT)
+                BackgroundColor({design.colors.accent})
             ]
         ]
     }
 }
 
-fn blender_installed_row(version: InstalledBlender) -> impl Scene {
+fn blender_installed_row(design: DesignSystem, version: InstalledBlender) -> impl Scene {
     let badge = if version.is_default {
         "(default)".to_string()
     } else {
@@ -245,6 +246,7 @@ fn blender_installed_row(version: InstalledBlender) -> impl Scene {
     };
 
     let mut actions = vec![blender_action_button(
+        design,
         version.name.clone(),
         false,
         BlenderAction::Open,
@@ -254,6 +256,7 @@ fn blender_installed_row(version: InstalledBlender) -> impl Scene {
 
     if !version.is_default {
         actions.push(blender_action_button(
+            design,
             version.name.clone(),
             false,
             BlenderAction::MakeDefault,
@@ -263,6 +266,7 @@ fn blender_installed_row(version: InstalledBlender) -> impl Scene {
     }
 
     actions.push(blender_action_button(
+        design,
         version.name.clone(),
         false,
         BlenderAction::Remove,
@@ -273,35 +277,35 @@ fn blender_installed_row(version: InstalledBlender) -> impl Scene {
     bsn! {
         Node {
             width: percent(100),
-            min_height: px(44),
-            padding: UiRect::horizontal(px(12)),
+            min_height: px({design.sizes.row_height}),
+            padding: UiRect::horizontal(px({design.spacing.lg})),
             align_items: AlignItems::Center,
             justify_content: JustifyContent::SpaceBetween,
-            column_gap: px(12),
+            column_gap: px({design.spacing.lg}),
         }
-        BackgroundColor(SURFACE)
+        BackgroundColor({design.colors.surface})
         Children [
             Node {
                 align_items: AlignItems::Center,
-                column_gap: px(8),
+                column_gap: px({design.spacing.sm}),
             }
             Children [
                 Text({version.name.clone()})
                 TextFont {
-                    font_size: px(15),
+                    font_size: px({design.text.body}),
                 }
-                TextColor(TEXT_PRIMARY)
+                TextColor({design.colors.text_primary})
                 --
                 Text({badge})
                 TextFont {
-                    font_size: px(12),
+                    font_size: px({design.text.micro}),
                 }
-                TextColor(TEXT_FAINT)
+                TextColor({design.colors.text_faint})
             ]
             --
             Node {
                 align_items: AlignItems::Center,
-                column_gap: px(8),
+                column_gap: px({design.spacing.sm}),
             }
             Children [
                 {actions}
@@ -310,7 +314,7 @@ fn blender_installed_row(version: InstalledBlender) -> impl Scene {
     }
 }
 
-fn blender_available_row(version: AvailableBlender) -> impl Scene {
+fn blender_available_row(design: DesignSystem, version: AvailableBlender) -> impl Scene {
     let action_label = if version.is_installed {
         "Reinstall"
     } else {
@@ -320,33 +324,34 @@ fn blender_available_row(version: AvailableBlender) -> impl Scene {
     bsn! {
         Node {
             width: percent(100),
-            min_height: px(40),
-            padding: UiRect::horizontal(px(12)),
+            min_height: px({design.sizes.compact_row_height}),
+            padding: UiRect::horizontal(px({design.spacing.lg})),
             align_items: AlignItems::Center,
             justify_content: JustifyContent::SpaceBetween,
-            column_gap: px(12),
+            column_gap: px({design.spacing.lg}),
         }
-        BackgroundColor(SURFACE)
+        BackgroundColor({design.colors.surface})
         Children [
             Node {
                 align_items: AlignItems::Center,
-                column_gap: px(8),
+                column_gap: px({design.spacing.sm}),
             }
             Children [
                 Text({version.display_name.clone()})
                 TextFont {
-                    font_size: px(15),
+                    font_size: px({design.text.body}),
                 }
-                TextColor(TEXT_PRIMARY)
+                TextColor({design.colors.text_primary})
                 --
                 Text({version.tag.clone()})
                 TextFont {
-                    font_size: px(12),
+                    font_size: px({design.text.micro}),
                 }
-                TextColor(TEXT_FAINT)
+                TextColor({design.colors.text_faint})
             ]
             --
             @blender_action_button(
+                design,
                 version.install_name.clone(),
                 version.daily,
                 BlenderAction::Install,
@@ -358,13 +363,18 @@ fn blender_available_row(version: AvailableBlender) -> impl Scene {
 }
 
 fn blender_action_button(
+    design: DesignSystem,
     version: String,
     daily: bool,
     action: BlenderAction,
     label: &str,
     accent: bool,
-) -> impl Scene {
-    let background = if accent { ACCENT } else { SURFACE };
+) -> impl Scene + '_ {
+    let background = if accent {
+        design.colors.accent
+    } else {
+        design.colors.surface
+    };
     let label = label.to_string();
 
     bsn! {
@@ -375,25 +385,26 @@ fn blender_action_button(
             action: {action},
         }
         Node {
-            min_height: px(28),
-            padding: UiRect::horizontal(px(10)),
+            min_height: px({design.sizes.small_button_height}),
+            padding: UiRect::horizontal(px({design.spacing.md})),
             align_items: AlignItems::Center,
             justify_content: JustifyContent::Center,
-            border_radius: BorderRadius::all(px(6)),
+            border_radius: BorderRadius::all(px({design.radius.xs})),
         }
         BackgroundColor({background})
         Children [
             Text({label})
             TextFont {
-                font_size: px(13),
+                font_size: px({design.text.small}),
             }
-            TextColor(TEXT_PRIMARY)
+            TextColor({design.colors.text_primary})
         ]
     }
 }
 
 pub fn sync_blender_lists(
     mut commands: Commands,
+    design: Res<DesignSystem>,
     mut state: ResMut<BlenderState>,
     installed_lists: Query<Entity, With<BlenderInstalledList>>,
     available_lists: Query<Entity, With<BlenderAvailableList>>,
@@ -407,16 +418,16 @@ pub fn sync_blender_lists(
             commands.spawn_scene(bsn! {
                 Text("No Blender versions installed yet.")
                 TextFont {
-                    font_size: px(14),
+                    font_size: px({design.text.body_small}),
                 }
-                TextColor(TEXT_FAINT)
+                TextColor({design.colors.text_faint})
                 DespawnOnExit<AppPage>(AppPage::CreativeApps)
                 ChildOf(container)
             });
         } else {
             for version in state.installed.clone() {
                 commands.spawn_scene(bsn! {
-                    @blender_installed_row(version)
+                    @blender_installed_row(*design, version)
                     DespawnOnExit<AppPage>(AppPage::CreativeApps)
                     ChildOf(container)
                 });
@@ -433,16 +444,16 @@ pub fn sync_blender_lists(
             commands.spawn_scene(bsn! {
                 Text("No versions found.")
                 TextFont {
-                    font_size: px(14),
+                    font_size: px({design.text.body_small}),
                 }
-                TextColor(TEXT_FAINT)
+                TextColor({design.colors.text_faint})
                 DespawnOnExit<AppPage>(AppPage::CreativeApps)
                 ChildOf(container)
             });
         } else {
             for version in state.available.clone() {
                 commands.spawn_scene(bsn! {
-                    @blender_available_row(version)
+                    @blender_available_row(*design, version)
                     DespawnOnExit<AppPage>(AppPage::CreativeApps)
                     ChildOf(container)
                 });
