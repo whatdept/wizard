@@ -27,7 +27,7 @@ toml = "1.1.2"
 blenderup = { path = "crates/blenderup" }
 goggins = { path = "crates/goggins" }
 epicurus = { path = "crates/epicurus" }
-steampunk = { path = "crates/s`teampunk" }
+steampunk = { path = "crates/steampunk" }
 rfd = "0.18.0"
 
 [dev-dependencies]

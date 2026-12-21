@@ -16,11 +16,14 @@ use crate::runtime::steam::SteamLibrary;
 use crate::ui::theme::{
     ACCENT, BORDER, SURFACE, SURFACE_RAISED, TEXT_FAINT, TEXT_MUTED, TEXT_PRIMARY, TEXT_SECONDARY,
 };
-use crate::ui::widgets::{no_games_configured, play_game_button, steam_game_button};
+use crate::ui::widgets::{channel_tile, no_games_configured};
 use crate::ui::{AppPage, PageContent};
 
 #[derive(Component, Clone, Default)]
 pub struct LocalGamesList;
+
+#[derive(Component, Clone, Default)]
+pub struct LibraryContent;
 
 pub fn setup_library_page(
     mut commands: Commands,
@@ -32,13 +35,41 @@ pub fn setup_library_page(
         return;
     };
 
+    let scroll = commands
+        .spawn_scene(bsn! {
+            Node {
+                width: percent(100),
+                flex_grow: 1.0,
+                overflow: Overflow::scroll_y(),
+                scrollbar_width: 10.0,
+            }
+            DespawnOnExit<AppPage>(AppPage::Library)
+            ChildOf(parent)
+        })
+        .id();
+
+    let content_column = commands
+        .spawn_scene(bsn! {
+            Node {
+                width: percent(100),
+                flex_direction: FlexDirection::Column,
+                row_gap: px(16),
+            }
+            LibraryContent
+            DespawnOnExit<AppPage>(AppPage::Library)
+        })
+        .id();
+
+    commands.entity(scroll).add_child(content_column);
+
     commands.spawn_scene(bsn! {
         Node {
+            width: percent(100),
             flex_direction: FlexDirection::Column,
-            row_gap: px(16),
+            row_gap: px(8),
         }
         DespawnOnExit<AppPage>(AppPage::Library)
-        ChildOf(parent)
+        ChildOf(content_column)
         Children [
             Text("Library")
             TextFont {
@@ -61,10 +92,10 @@ pub fn setup_library_page(
     });
 
     if !steam.games.is_empty() {
-        spawn_steam_section(&mut commands, parent, &steam);
+        spawn_steam_section(&mut commands, content_column, &steam);
     }
 
-    spawn_local_games_section(&mut commands, parent);
+    spawn_local_games_section(&mut commands, content_column);
     ui.list_dirty = true;
 }
 
@@ -73,8 +104,15 @@ fn spawn_steam_section(
     parent: Entity,
     steam: &SteamLibrary,
 ) {
+    let tiles = steam
+        .games
+        .iter()
+        .map(|game| channel_tile(game.name.clone(), LaunchKind::Steam(game.app_id)))
+        .collect::<Vec<_>>();
+
     commands.spawn_scene(bsn! {
         Node {
+            width: percent(100),
             flex_direction: FlexDirection::Column,
             row_gap: px(8),
         }
@@ -86,21 +124,25 @@ fn spawn_steam_section(
                 font_size: px(20),
             }
             TextColor(TEXT_SECONDARY)
+            --
+            Node {
+                width: percent(100),
+                display: Display::Grid,
+                grid_template_columns: RepeatedGridTrack::flex::<RepeatedGridTrack>(4, 1.0),
+                column_gap: px(12),
+                row_gap: px(12),
+            }
+            Children [
+                {tiles}
+            ]
         ]
     });
-
-    for game in &steam.games {
-        commands.spawn_scene(bsn! {
-            @steam_game_button(game.clone())
-            DespawnOnExit<AppPage>(AppPage::Library)
-            ChildOf(parent)
-        });
-    }
 }
 
 fn spawn_local_games_section(commands: &mut Commands, parent: Entity) {
     commands.spawn_scene(bsn! {
         Node {
+            width: percent(100),
             flex_direction: FlexDirection::Column,
             row_gap: px(8),
         }
@@ -125,8 +167,10 @@ fn spawn_local_games_section(commands: &mut Commands, parent: Entity) {
             LocalGamesList
             Node {
                 width: percent(100),
-                flex_direction: FlexDirection::Column,
-                row_gap: px(6),
+                display: Display::Grid,
+                grid_template_columns: RepeatedGridTrack::flex::<RepeatedGridTrack>(4, 1.0),
+                column_gap: px(12),
+                row_gap: px(12),
             }
         ]
     });
@@ -333,8 +377,8 @@ fn form_confirm_button() -> impl Scene {
 pub fn sync_add_game_form(
     mut commands: Commands,
     ui: Res<LocalGamesUi>,
-    content: Query<Entity, With<PageContent>>,
-    forms: Query<Entity, (With<AddGameForm>, Without<PageContent>)>,
+    content: Query<Entity, With<LibraryContent>>,
+    forms: Query<Entity, (With<AddGameForm>, Without<LibraryContent>)>,
 ) {
     let Ok(parent) = content.single() else {
         return;
@@ -362,7 +406,7 @@ pub fn sync_local_games_list(
     mut commands: Commands,
     mut ui: ResMut<LocalGamesUi>,
     config: Res<GamesConfig>,
-    lists: Query<Entity, (With<LocalGamesList>, Without<PageContent>)>,
+    lists: Query<Entity, (With<LocalGamesList>, Without<LibraryContent>)>,
 ) {
     if !ui.list_dirty {
         return;
@@ -388,7 +432,7 @@ pub fn sync_local_games_list(
 
     for game in &config.games {
         commands.spawn_scene(bsn! {
-            @local_game_row(
+            @local_game_tile(
                 game.name.clone(),
                 LaunchKind::Local(base.join(&game.executable)),
             )
@@ -398,17 +442,30 @@ pub fn sync_local_games_list(
     }
 }
 
-fn local_game_row(name: String, kind: LaunchKind) -> impl Scene {
+fn local_game_tile(name: String, kind: LaunchKind) -> impl Scene {
     bsn! {
         Node {
+            position_type: PositionType::Relative,
             width: percent(100),
-            align_items: AlignItems::Center,
-            column_gap: px(8),
         }
         Children [
-            @play_game_button(name.clone(), kind)
+            @channel_tile(name.clone(), kind)
             --
-            @remove_game_button(name)
+            Node {
+                position_type: PositionType::Absolute,
+                top: px(6),
+                right: px(6),
+                width: px(28),
+                height: px(28),
+                align_items: AlignItems::Center,
+                justify_content: JustifyContent::Center,
+                border_radius: BorderRadius::all(px(7)),
+            }
+            BackgroundColor(SURFACE)
+            BorderColor::from(BORDER)
+            Children [
+                @remove_game_button(name)
+            ]
         ]
     }
 }
@@ -420,17 +477,15 @@ fn remove_game_button(name: String) -> impl Scene {
             name: {name},
         }
         Node {
-            width: px(32),
-            height: px(32),
+            width: percent(100),
+            height: percent(100),
             align_items: AlignItems::Center,
             justify_content: JustifyContent::Center,
-            border_radius: BorderRadius::all(px(6)),
         }
-        BackgroundColor(SURFACE)
         Children [
             Text("×")
             TextFont {
-                font_size: px(18),
+                font_size: px(16),
             }
             TextColor(TEXT_FAINT)
         ]

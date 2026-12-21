@@ -3,7 +3,9 @@ mod runtime;
 mod stores;
 mod ui;
 
+use bevy::asset::{AssetId, Assets};
 use bevy::prelude::*;
+use bevy::text::Font;
 use bevy::window::WindowResolution;
 
 use config::load_config;
@@ -30,11 +32,14 @@ fn main() {
         }),
         ..default()
     }));
+    install_app_font(&mut app);
     app.init_state::<AppPage>();
     app.init_resource::<BlenderState>();
     app.init_resource::<BlenderAutoUpdateState>();
     app.init_resource::<SteamLibrary>();
     app.init_resource::<LocalGamesUi>();
+    app.add_observer(ui::scroll::on_scroll_handler);
+    app.add_systems(Update, ui::scroll::send_scroll_events);
     app.add_systems(
         Startup,
         (ui::shell::spawn_shell, ui::pages::home::setup_home_page).chain(),
@@ -81,4 +86,14 @@ fn main() {
         ui::pages::creative_apps::setup_creative_apps_page,
     )
     .run();
+}
+
+fn install_app_font(app: &mut App) {
+    let font = Font::from_bytes(
+        include_bytes!("../assets/fonts/MPLUS2-VariableFont_wght.ttf").to_vec(),
+    );
+    let mut fonts = app.world_mut().resource_mut::<Assets<Font>>();
+    fonts
+        .insert(AssetId::default(), font)
+        .expect("Default font slot should be available after DefaultPlugins");
 }

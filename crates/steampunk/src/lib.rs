@@ -107,6 +107,10 @@ fn parse_manifest(
     let name = manifest.string("name")?.to_string();
     let install_dir = manifest.string("installdir")?.to_string();
 
+    if manifest.string("LastOwner") == Some("0") {
+        return None;
+    }
+
     Some(InstalledGame {
         app_id,
         name,
@@ -356,5 +360,26 @@ mod tests {
         std::fs::remove_dir_all(&temp_root).expect("remove temp dir");
 
         assert_eq!(games.len(), 1);
+    }
+
+    #[test]
+    fn ignores_shared_redistributables() {
+        let redistributable = APPMANIFEST.replace(
+            "\"installdir\"\t\t\"spacewar\"",
+            "\"installdir\"\t\t\"Steamworks Shared\"\n\t\"LastOwner\"\t\t\"0\"",
+        );
+
+        let manifest_path = std::env::temp_dir().join("steampunk_test_redist.acf");
+        std::fs::write(&manifest_path, redistributable).expect("write manifest");
+
+        let game = parse_manifest(
+            manifest_path.clone(),
+            480,
+            std::path::Path::new("C:\\steam\\steamapps"),
+        );
+
+        std::fs::remove_file(manifest_path).expect("remove manifest");
+
+        assert!(game.is_none());
     }
 }

@@ -1,6 +1,7 @@
 pub mod cards;
 pub mod navigation;
 pub mod pages;
+pub mod scroll;
 pub mod shell;
 pub mod status;
 pub mod theme;
