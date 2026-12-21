@@ -33,6 +33,7 @@ fn main() {
         ..default()
     }));
     install_app_font(&mut app);
+    app.add_plugins(ui::gamepad::MenuNavigationPlugin);
     app.init_state::<AppPage>();
     app.init_resource::<BlenderState>();
     app.init_resource::<BlenderAutoUpdateState>();

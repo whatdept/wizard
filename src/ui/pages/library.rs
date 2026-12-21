@@ -4,6 +4,7 @@ use bevy::input_focus::AutoFocus;
 use bevy::input_focus::tab_navigation::TabIndex;
 use bevy::prelude::*;
 use bevy::text::EditableText;
+use bevy::ui::auto_directional_navigation::AutoDirectionalNavigation;
 use bevy::ui_widgets::{Button, TextInput};
 
 use crate::config::history::LaunchKind;
@@ -180,6 +181,8 @@ fn add_game_button() -> impl Scene {
     bsn! {
         Button
         AddGameButton
+        TabIndex(0)
+        AutoDirectionalNavigation::default()
         Node {
             min_height: px(28),
             padding: UiRect::horizontal(px(10)),
@@ -278,6 +281,7 @@ fn game_name_input() -> impl Scene {
         GameNameField
         AutoFocus
         TabIndex(0)
+        AutoDirectionalNavigation::default()
         TextFont {
             font_size: px(16),
         }
@@ -301,6 +305,7 @@ fn game_executable_input() -> impl Scene {
         EditableText::default()
         GameExecutableField
         TabIndex(1)
+        AutoDirectionalNavigation::default()
         TextFont {
             font_size: px(16),
         }
@@ -312,6 +317,8 @@ fn browse_executable_button() -> impl Scene {
     bsn! {
         Button
         BrowseExecutableButton
+        TabIndex(0)
+        AutoDirectionalNavigation::default()
         Node {
             min_height: px(36),
             padding: UiRect::horizontal(px(10)),
@@ -334,6 +341,8 @@ fn form_cancel_button() -> impl Scene {
     bsn! {
         Button
         AddGameCancel
+        TabIndex(0)
+        AutoDirectionalNavigation::default()
         Node {
             min_height: px(28),
             padding: UiRect::horizontal(px(10)),
@@ -356,6 +365,8 @@ fn form_confirm_button() -> impl Scene {
     bsn! {
         Button
         AddGameConfirm
+        TabIndex(0)
+        AutoDirectionalNavigation::default()
         Node {
             min_height: px(28),
             padding: UiRect::horizontal(px(10)),
@@ -476,6 +487,8 @@ fn remove_game_button(name: String) -> impl Scene {
         RemoveGameButton {
             name: {name},
         }
+        TabIndex(0)
+        AutoDirectionalNavigation::default()
         Node {
             width: percent(100),
             height: percent(100),

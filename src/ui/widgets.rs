@@ -1,5 +1,7 @@
+use bevy::input_focus::tab_navigation::TabIndex;
 use bevy::picking::hover::Hovered;
 use bevy::prelude::*;
+use bevy::ui::auto_directional_navigation::AutoDirectionalNavigation;
 use bevy::ui_widgets::Button;
 
 use crate::config::history::LaunchKind;
@@ -23,6 +25,8 @@ pub fn channel_tile(name: String, kind: LaunchKind) -> impl Scene {
             kind: {kind},
         }
         Hovered(false)
+        TabIndex(0)
+        AutoDirectionalNavigation::default()
         Node {
             width: percent(100),
             height: px(130),

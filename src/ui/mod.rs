@@ -1,4 +1,5 @@
 pub mod cards;
+pub mod gamepad;
 pub mod navigation;
 pub mod pages;
 pub mod scroll;

@@ -1,7 +1,5 @@
 # blenderup
 
-Blender update integration for wizard: install, update, launch and remove Blender builds from Rust.
-
 ## API
 
 | Module | Purpose |

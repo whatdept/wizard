@@ -41,6 +41,7 @@ fn ui_shell() -> impl Scene {
             Children [
                 Node {
                     width: px(200),
+                    flex_shrink: 0.0,
                     height: percent(100),
                     padding: UiRect::all(px(12)),
                     flex_direction: FlexDirection::Column,
@@ -57,6 +58,7 @@ fn ui_shell() -> impl Scene {
                 --
                 Node {
                     flex_grow: 1.0,
+                    min_width: px(0),
                     height: percent(100),
                     padding: UiRect::all(px(24)),
                     flex_direction: FlexDirection::Column,
