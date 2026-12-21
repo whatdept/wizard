@@ -111,9 +111,6 @@ pub fn refresh_installed(state: &mut BlenderState) {
     state.installed_dirty = true;
 }
 
-#[derive(Resource)]
-pub struct BlendFileArgument(pub PathBuf);
-
 pub fn blend_file_argument(args: impl Iterator<Item = String>) -> Option<PathBuf> {
     args.skip(1)
         .map(PathBuf::from)
@@ -125,54 +122,43 @@ pub fn blend_file_argument(args: impl Iterator<Item = String>) -> Option<PathBuf
         })
 }
 
-pub fn open_startup_blend_file(
-    argument: Option<Res<BlendFileArgument>>,
-    mut state: ResMut<BlenderState>,
-) {
-    let Some(argument) = argument else {
-        return;
-    };
-
-    open_blend_file_with_default(&argument.0, &mut state);
-}
-
-pub fn open_blend_file_with_default(path: &Path, state: &mut BlenderState) {
+pub fn open_blend_file_headless(path: &Path) {
     match blenderup::config::resolve_executable(None) {
         Ok((executable, is_link)) => {
-            let file = path.to_string_lossy().to_string();
             let version = blenderup::config::default_version()
                 .ok()
                 .flatten()
                 .unwrap_or_else(|| "default".to_string());
-
+            let file = path.to_string_lossy().to_string();
             match blenderup::os::launch(&executable, &[file], None) {
                 Ok(_) => {
                     let suffix = if is_link { " (linked)" } else { "" };
-                    set_status(
-                        state,
-                        format!(
-                            "Opening {} with Blender {version}{suffix}...",
-                            display_name(path)
-                        ),
-                    );
-                    info!(
-                        "Opened {} with Blender {version}",
-                        path.display()
-                    );
+                    println!("Opened {} with Blender {}{}", display_name(path), version, suffix);
                 }
                 Err(error) => {
-                    set_status(
-                        state,
-                        format!("Failed to open {}: {error:#}", display_name(path)),
-                    );
-                    error!("Failed to open {}: {error:#}", path.display());
+                    println!("Failed to open {}: {:#}", display_name(path), error);
                 }
             }
         }
         Err(error) => {
-            set_status(state, format!("{error:#}"));
-            warn!("Could not resolve default Blender: {error:#}");
+            println!("{:#}", error);
         }
+    }
+}
+
+pub fn run_autoupdate_headless() {
+    let (sender, receiver) = channel();
+    run_auto_update_pass(sender);
+
+    let mut summary = String::new();
+    while let Ok(message) = receiver.try_recv() {
+        if let BlenderAutoUpdateMessage::Finished { summary: text } = message {
+            summary = text;
+        }
+    }
+
+    if !summary.is_empty() {
+        println!("Blender auto-update: {}", summary);
     }
 }
 

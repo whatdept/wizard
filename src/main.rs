@@ -1,3 +1,5 @@
+#![cfg_attr(windows, windows_subsystem = "windows")]
+
 mod config;
 mod runtime;
 mod stores;
@@ -10,15 +12,26 @@ use bevy::window::WindowResolution;
 
 use config::load_config;
 use config::history::load_history;
-use runtime::blender::{BlenderAutoUpdateState, BlendFileArgument, BlenderState};
+use runtime::blender::{BlenderAutoUpdateState, BlenderState};
 use runtime::local_games::LocalGamesUi;
 use runtime::steam::SteamLibrary;
 use ui::AppPage;
 
 fn main() {
-    runtime::association::register_blend_association();
+    let args: Vec<String> = std::env::args().collect();
 
-    let blend_argument = runtime::blender::blend_file_argument(std::env::args());
+    if let Some(blend_path) = runtime::blender::blend_file_argument(args.iter().cloned()) {
+        runtime::blender::open_blend_file_headless(&blend_path);
+        return;
+    }
+
+    if args.iter().any(|argument| argument == "--autoupdate") {
+        runtime::blender::run_autoupdate_headless();
+        return;
+    }
+
+    runtime::association::register_blend_association();
+    runtime::association::register_startup_autoupdate();
 
     let mut app = App::new();
 
@@ -47,12 +60,6 @@ fn main() {
     );
     app.add_systems(Startup, runtime::steam::scan_steam_library);
     app.add_systems(Startup, stores::report_connections);
-    app.add_systems(Startup, runtime::blender::open_startup_blend_file);
-
-    if let Some(path) = blend_argument {
-        app.insert_resource(BlendFileArgument(path));
-    }
-
     app.add_systems(
         Update,
         (

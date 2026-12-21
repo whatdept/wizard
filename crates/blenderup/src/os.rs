@@ -3,6 +3,9 @@ use std::env;
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command};
 
+#[cfg(windows)]
+const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+
 #[derive(Debug, PartialEq)]
 pub struct Platform {
     pub os: String,
@@ -69,7 +72,10 @@ pub fn normalize_executable_path(raw_path: &str) -> Result<PathBuf> {
 }
 
 pub fn detect_blender_version(executable: &Path) -> Option<String> {
-    let output = Command::new(executable).arg("--version").output().ok()?;
+    let mut command = Command::new(executable);
+    command.arg("--version");
+    spawn_without_console(&mut command);
+    let output = command.output().ok()?;
     if !output.status.success() {
         return None;
     }
@@ -120,7 +126,17 @@ pub fn launch(
         command.env("BLENDER_USER_SCRIPTS", abs_path);
     }
 
-    command.args(args).spawn().context("Failed to start Blender")
+    command.args(args);
+    spawn_without_console(&mut command);
+    command.spawn().context("Failed to start Blender")
+}
+
+fn spawn_without_console(command: &mut Command) {
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        command.creation_flags(CREATE_NO_WINDOW);
+    }
 }
 
 fn fs_canonicalize(path: &Path) -> Result<PathBuf> {
