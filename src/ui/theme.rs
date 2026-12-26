@@ -34,7 +34,6 @@ pub struct TextSizes {
     pub subtitle: f32,
     pub dialog_title: f32,
     pub section_title: f32,
-    pub brand: f32,
     pub monogram: f32,
     pub page_title: f32,
 }
@@ -59,8 +58,9 @@ pub struct Spacing {
 
 #[derive(Clone, Copy, Debug)]
 pub struct Sizes {
-    pub header_height: f32,
     pub sidebar_width: f32,
+    pub sidebar_collapsed_width: f32,
+    pub sidebar_toggle_height: f32,
     pub page_button_height: f32,
     pub tile_height: f32,
     pub monogram: f32,
@@ -109,7 +109,6 @@ impl Default for DesignSystem {
                 subtitle: 16.0,
                 dialog_title: 18.0,
                 section_title: 20.0,
-                brand: 22.0,
                 monogram: 26.0,
                 page_title: 28.0,
             },
@@ -128,8 +127,9 @@ impl Default for DesignSystem {
                 xxl: 24.0,
             },
             sizes: Sizes {
-                header_height: 64.0,
                 sidebar_width: 200.0,
+                sidebar_collapsed_width: 56.0,
+                sidebar_toggle_height: 44.0,
                 page_button_height: 44.0,
                 tile_height: 130.0,
                 monogram: 56.0,

@@ -55,6 +55,7 @@ fn main() {
     app.init_resource::<BlenderAutoUpdateState>();
     app.init_resource::<SteamLibrary>();
     app.init_resource::<LocalGamesUi>();
+    app.init_resource::<ui::shell::SidebarCollapsed>();
     app.add_observer(ui::scroll::on_scroll_handler);
     app.add_systems(Update, ui::scroll::send_scroll_events);
     app.add_systems(
@@ -68,6 +69,8 @@ fn main() {
         (
             ui::cards::update_card_styles,
             ui::navigation::navigate_pages,
+            ui::shell::toggle_sidebar,
+            ui::shell::update_sidebar,
             runtime::launch_game,
             runtime::monitor_game,
             runtime::local_games::toggle_add_game_form,
@@ -85,8 +88,9 @@ fn main() {
             ui::pages::creative_apps::sync_blender_lists,
             ui::pages::creative_apps::update_blender_panel,
         ),
-    )
-    .add_systems(OnEnter(AppPage::Home), ui::pages::home::setup_home_page)
+    );
+    app.add_systems(Update, ui::shell::quit_app);
+    app.add_systems(OnEnter(AppPage::Home), ui::pages::home::setup_home_page)
     .add_systems(OnExit(AppPage::Home), ui::pages::home::clear_home_page)
     .add_systems(
         OnEnter(AppPage::Library),
