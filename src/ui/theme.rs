@@ -89,17 +89,17 @@ impl Default for DesignSystem {
     fn default() -> Self {
         Self {
             colors: Colors {
-                background: Color::srgb(0.07, 0.07, 0.09),
-                surface: Color::srgb(0.09, 0.09, 0.12),
-                surface_raised: Color::srgb(0.15, 0.15, 0.18),
-                surface_hover: Color::srgb(0.19, 0.19, 0.23),
-                border: Color::srgb(0.25, 0.26, 0.31),
-                accent: Color::srgb(0.55, 0.76, 0.93),
-                error: Color::srgb(0.8, 0.3, 0.3),
+                background: Color::BLACK,
+                surface: Color::srgb(0.0275, 0.0275, 0.0314),
+                surface_raised: Color::srgb(0.0627, 0.0627, 0.0745),
+                surface_hover: Color::srgb(0.0863, 0.0863, 0.102),
+                border: Color::srgb(0.1333, 0.1333, 0.1529),
+                accent: Color::srgb(0.149, 0.7333, 1.0),
+                error: Color::srgb(1.0, 0.2431, 0.2431),
                 text_primary: Color::WHITE,
-                text_secondary: Color::srgb(0.8, 0.8, 0.85),
-                text_muted: Color::srgb(0.7, 0.7, 0.75),
-                text_faint: Color::srgb(0.5, 0.5, 0.55),
+                text_secondary: Color::srgb(0.6902, 0.7137, 0.7608),
+                text_muted: Color::srgb(0.5216, 0.5451, 0.5922),
+                text_faint: Color::srgb(0.3373, 0.3608, 0.4),
             },
             text: TextSizes {
                 micro: 12.0,
@@ -149,7 +149,7 @@ impl Default for DesignSystem {
                 inset: -2.0,
                 width: 2.0,
                 radius: 6.0,
-                color: Color::srgb(0.55, 0.76, 0.93),
+                color: Color::srgb(0.149, 0.7333, 1.0),
             },
         }
     }

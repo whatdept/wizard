@@ -53,7 +53,13 @@ fn ui_shell(design: DesignSystem) -> impl Scene {
                     --
                     @page_button(design, AppPage::Library, "Library")
                     --
+                    @page_button(design, AppPage::Store, "Store")
+                    --
                     @page_button(design, AppPage::CreativeApps, "Creative Apps")
+                    --
+                    @page_button(design, AppPage::Profile, "Profile")
+                    --
+                    @page_button(design, AppPage::Settings, "Settings")
                 ]
                 --
                 Node {

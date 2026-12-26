@@ -8,7 +8,7 @@ mod ui;
 use bevy::asset::{AssetId, Assets};
 use bevy::prelude::*;
 use bevy::text::Font;
-use bevy::window::WindowResolution;
+use bevy::window::{MonitorSelection, WindowMode, WindowResolution};
 
 use config::load_config;
 use config::history::load_history;
@@ -42,6 +42,7 @@ fn main() {
         primary_window: Some(Window {
             title: "Wizard".into(),
             resolution: WindowResolution::new(800, 600),
+            mode: WindowMode::BorderlessFullscreen(MonitorSelection::Current),
             ..default()
         }),
         ..default()
@@ -94,6 +95,18 @@ fn main() {
     .add_systems(
         OnEnter(AppPage::CreativeApps),
         ui::pages::creative_apps::setup_creative_apps_page,
+    )
+    .add_systems(
+        OnEnter(AppPage::Store),
+        ui::pages::store::setup_store_page,
+    )
+    .add_systems(
+        OnEnter(AppPage::Profile),
+        ui::pages::profile::setup_profile_page,
+    )
+    .add_systems(
+        OnEnter(AppPage::Settings),
+        ui::pages::settings::setup_settings_page,
     )
     .run();
 }
